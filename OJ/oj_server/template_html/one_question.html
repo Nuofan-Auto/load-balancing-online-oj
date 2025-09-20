@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>题目详情 - {{title}}</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f7f9fc;
+      color: #333;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.7;
+    }
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      background-color: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    header {
+      border-bottom: 2px solid #eee;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: 1.8rem;
+      color: #2c3e50;
+      margin: 0;
+    }
+    .meta {
+      display: flex;
+      gap: 20px;
+      margin-top: 8px;
+      color: #555;
+      font-size: 0.95rem;
+    }
+    .difficulty {
+      font-weight: bold;
+      color: #e67e22;
+    }
+    .section {
+      margin: 25px 0;
+    }
+    .section-title {
+      font-size: 1.3rem;
+      color: #2c3e50;
+      border-left: 4px solid #3498db;
+      padding-left: 12px;
+      margin-bottom: 12px;
+    }
+    pre {
+      background-color: #f5f7fa;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: 'Courier New', monospace;
+      line-height: 1.5;
+    }
+    code {
+      font-family: 'Courier New', monospace;
+      background-color: #eee;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.95em;
+    }
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- 题目信息头部 -->
+    <header>
+      <h1>{{title}}</h1>
+      <div class="meta">
+        <span><strong>编号：</strong>{{number}}</span>
+        <span><strong>难度：</strong><span class="difficulty">{{star}}</span></span>
+      </div>
+    </header>
+
+    <!-- 题目描述 -->
+    <div class="section">
+      <div class="section-title">题目描述</div>
+      <div class="desc">
+        {{desc}}
+      </div>
+    </div>
+
+    <!-- 预置代码 -->
+    <div class="section">
+      <div class="section-title">请在此处填写代码</div>
+      <pre><code>{{pre_code}}</code></pre>
+    </div>
+
+    <!-- 提示或尾部信息 -->
+    <footer>
+      Powered by CodeJudge · 个人独立开发在线评测系统
+    </footer>
+
+  </div>
+
+</body>
+</html>
