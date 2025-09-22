@@ -9,8 +9,8 @@
 #include <algorithm>
 #include "../comm/util.hpp"
 #include "../comm/log.hpp"
-#include "oj_model_file.hpp"
-// #include "oj_model_mysql.hpp"
+// #include "oj_model_file.hpp"
+#include "oj_model_mysql.hpp"
 #include "oj_view.hpp"
 #include "../comm/httplib.h"
 
@@ -120,16 +120,6 @@ namespace ns_control
             //1.使用主机,更新主机负载
             //2.可能需要离线该主机
 
-            //for debug
-            // bool res = _mutex.try_lock();
-            // if(res)
-            //     LOG(DEBUG) << "智能选择模块中,申请锁成功" << std::endl;
-            // else
-            // {
-            //     LOG(DEBUG) << "智能选择模块中，申请锁失败" << std::endl;
-            //     return false;
-            // }
-
             _mutex.lock();
             //负载均衡算法
             //1.随机数+hash
@@ -182,8 +172,12 @@ namespace ns_control
         {
             //上线逻辑：所有主机都下线了，此时上线所有主机
             _mutex.lock();
-            _online.insert(_online.end(),_offline.begin(),_offline.end());
-            _offline.clear();
+            if(_offline.size())
+            {
+                _online.insert(_online.end(),_offline.begin(),_offline.end());
+                _offline.clear();
+            }
+;
             _mutex.unlock();
         }
         
@@ -191,14 +185,14 @@ namespace ns_control
         void ShowMachines()
         {
             _mutex.lock();
-            std::cout << "当前在线主机列表: ";
+            std::string str_on;
+            std::string str_off;
             for(auto &id : _online)
-                std::cout << id << ' ';
-            std::cout << std::endl;
-            std::cout << "当前离线主机列表: ";
+                str_on += std::to_string(id) + ' ';
+            LOG(LogLevel::INFO) << "当前在线主机列表: " << str_on;
             for(auto &id : _offline)
-                std::cout << id << ' ';
-            std::cout << std::endl;
+                str_off += std::to_string(id) + ' ';
+            LOG(LogLevel::INFO) << "当前离线主机列表: " << str_off;
             _mutex.unlock();
         }
     };
@@ -226,10 +220,13 @@ namespace ns_control
             if(_model.GetAllQuestions(questions))
             {
                 //题目本身使用哈希进行存储,不一定是有序的
-                std::sort(questions.begin(),questions.end(),[](const Question& q1,const Question& q2)
-                {
-                    return atoi(q1.number.c_str()) < atoi(q2.number.c_str());
-                });
+                // std::sort(questions.begin(),questions.end(),[](const Question& q1,const Question& q2)
+                // {
+                //     return atoi(q1.number.c_str()) < atoi(q2.number.c_str());
+                // });
+
+                //并不直接推荐上述排序方式,深拷贝太多,消耗过大
+
                 //获取到所有题目信息,将这些数据转换为html:使用ctemplate--->通过view模块实现
                 _view.AllExpandHtml(questions,out);
             }
@@ -274,21 +271,16 @@ namespace ns_control
         //用户提交过来的json串:code(用户的编辑代码)和input(用户提交的输入,忽略)
         void Judge(const std::string &number,const std::string &in_json,std::string &out_json)
         {
-            // LOG(DEBUG) << "拿到用户发送来的json串" << std::endl;
             //1.通过题目编号,拿到具体题目细节
             struct Question q;
             _model.GetOneQuestion(number,q);
 
-            // LOG(DEBUG) << "拿到具体题目细节" << std::endl;
 
             //2.in_json反序列化
             Json::Reader reader;
             Json::Value in_value;
             reader.parse(in_json,in_value);  
             std::string code = in_value["code"].asString();//用户提交的代码
-
-            // LOG(DEBUG) << "反序列化工作完成" << std::endl;
-
             
             //3.重新拼接用户代码+测试用例代码-->形成新代码,同时完成序列化json串
             Json::Value compile_value;
@@ -299,7 +291,6 @@ namespace ns_control
             Json::StyledWriter writer;
             std::string compile_json = writer.write(compile_value);//拿到发送给后端compile_and_run模块的json串
 
-            // LOG(DEBUG) << "拼接代码,完成序列化" << std::endl;
 
             //4.选择负载最低的主机(差错处理)
             //如何进行差错处理：一直选择，直到有主机可用,发送请求成功--->否则，就是全部挂掉

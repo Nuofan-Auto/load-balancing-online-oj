@@ -64,9 +64,6 @@ namespace ns_log
         return timebuffer;
     }
 
-    ///////////////////////////////////////////////////////////////////
-    // 1. 刷新的问题 -- 假设我们已经有了一条完整的日志，string->设备(显示器，文件)
-    // 基类方法
     class LogStrategy
     {
     public:
@@ -141,17 +138,11 @@ namespace ns_log
         }
 
     private:
-        std::string _dir_path_name; // log
-        std::string _filename;      // hello.log => log/hello.log
+        std::string _dir_path_name;
+        std::string _filename;      
         Mutex _lock;
     };
 
-    // 网络刷新
-
-    ////////////////////////////////////////////////////////
-
-    // 1. 定制刷新策略
-    // 2. 构建完整的日志
     class Logger
     {
     public:

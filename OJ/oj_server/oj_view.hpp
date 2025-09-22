@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 #include <ctemplate/template.h>
-#include "oj_model_file.hpp"
-// #include "oj_model_mysql.hpp"
+// #include "oj_model_file.hpp"
+#include "oj_model_mysql.hpp"
 
 namespace ns_view
 {
@@ -53,7 +53,6 @@ namespace ns_view
             root.SetValue("title",q.title);
             root.SetValue("star",q.star);
             root.SetValue("pre_code",q.header);
-            // LOG(DEBUG) << "预置代码信息如下" << q.header << std::endl;
             root.SetValue("desc",q.desc);
 
             //2.获取网页模板
@@ -62,7 +61,5 @@ namespace ns_view
             //3.进行渲染
             tpl->Expand(&out,&root);
         }
-
-
     };
 }

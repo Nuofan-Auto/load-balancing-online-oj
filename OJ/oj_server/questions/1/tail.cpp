@@ -21,11 +21,11 @@ void Test2()
     bool ret = Solution().isPalindrome(-10);
     if(!ret)
     {
-        std::cout << "通过用例1,测试-10通过 ... OK!" << std::endl;
+        std::cout << "通过用例2,测试-10通过 ... OK!" << std::endl;
     }
     else
     {
-        std::cerr<< "没有通过用例1,测试的值是:-10" << std::endl;
+        std::cerr<< "没有通过用例2,测试的值是:-10" << std::endl;
     }
 }
 

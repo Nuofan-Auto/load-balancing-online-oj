@@ -11,6 +11,7 @@
 ## 编译
     cd OJ
     make
+    make output
 ## 运行
     运行oj_server模块
     cd output/oj_server
@@ -24,8 +25,8 @@
     启动运行的compile_server服务数以及具体绑定的端口号,可根据实际情况进行修改,但注意一同修改OJ/oj_server/conf/machine_service.conf这个配置文件
 
 # 维护
-    可能实际运行过程中,存在compile_server服务挂掉的情况,oj_server提供了上线方案:只用于全部机器都下线后,重新上线所有机器
-    当oj_server输出日志中说明后台compile_server服务全部离线时,在命令行中输入ctrl+c,同时全部重新运行compile_server模块,即可完成重新上线
+    可能实际运行过程中,存在compile_server服务挂掉的情况,oj_server提供了上线方案
+    当oj_server输出日志中说明存在后台compile_server服务离线时,在命令行中输入ctrl+c,同时重新启动运行相应compile_server模块,即可完成重新上线
 
 # 模式选择
     关于oj_server题库的加载提供两种方案:文件加载方案和mysql数据库加载方案

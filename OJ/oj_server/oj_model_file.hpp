@@ -40,7 +40,8 @@ namespace ns_model
     class Model
     {
     private:
-        std::unordered_map<std::string,Question> questions;//使用题目编号key
+        std::unordered_map<std::string,Question> questions;//使用题目编号作为key:可以实现通过题目编号的快速查找--非有序
+        std::vector<Question> ordered_questions;//存储有序的题目,以便前端展示有序的题目列表
     public:
         Model()
         {
@@ -82,7 +83,8 @@ namespace ns_model
                 q.desc = FileUtil::ReadFile(question_number_path + question_desc);
                 q.header = FileUtil::ReadFile(question_number_path + question_header);
                 q.tail = FileUtil::ReadFile(question_number_path + question_tail);             
-                questions.insert({q.number,q});
+                questions.insert({q.number,q});//此处未转移资源
+                ordered_questions.push_back(std::move(q));
             }
             LOG(LogLevel::INFO) << "加载题库全部成功";
             in.close();
@@ -97,8 +99,8 @@ namespace ns_model
                 LOG(LogLevel::ERROR) << "用户获取所有问题失败";
                 return false;
             }
-            for(const auto& e : questions)
-                out.push_back(e.second);
+            for(const auto& e : ordered_questions)
+                out.push_back(e);
             return true;   
         }
 

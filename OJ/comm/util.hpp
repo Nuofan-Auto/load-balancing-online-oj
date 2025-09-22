@@ -11,7 +11,6 @@
 #include <boost/algorithm/string.hpp>
 namespace ns_util
 {
-    //本质是一个方法类
     const std::string temp_path = "./temp/";
     class PathUtil
     {
@@ -20,7 +19,6 @@ namespace ns_util
         {
             std::string path_name = temp_path;
             path_name += file_name + suffix;
-            // std::cout << path_name << std::endl;
             return path_name;
         }
 
@@ -90,6 +88,7 @@ namespace ns_util
         static bool IsFileExists(const std::string &path_name)
         {
             //可以通过打开文件，判断文件是否存在
+            //此处使用stat获取文件元数据的方式判断文件是否存在
             struct stat st;
             if(stat(path_name.c_str(),&st) == 0)
             {

@@ -26,11 +26,14 @@ int main(int argc,char* argv[])
         return -1;
     }
     EnableConsoleLogStrategy();//启动日志,默认向显示器输出
-    //用户请求服务的路由功能:用户的请求不同，返回不同的内容
     signal(SIGINT,Recovery);
+    
     Server svr;
     Control ctl;
     pctl = &ctl;
+    
+    //用户请求服务的路由功能:用户的请求不同，返回不同的内容
+    
     //用户获取首页
     svr.Get("/",[&ctl](const Request &req,Response &resp){
     std::string res;
@@ -65,6 +68,6 @@ int main(int argc,char* argv[])
         ctl.Judge(number,req.body,res);
         resp.set_content(res,"application/json;charset=utf-8");
     });
-    svr.listen("0.0.0.0",8080);
+    svr.listen("0.0.0.0",std::stoi(argv[1]));
     return 0;
 }

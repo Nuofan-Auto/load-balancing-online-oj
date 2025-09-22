@@ -35,7 +35,7 @@ namespace ns_model
     const std::string oj_questions = "oj_questions";//数据库中表名称
     const std::string host = "127.0.0.1";//mysqld的IP地址
     const std::string user = "oj_client";//用户名
-    const std::string passwd = "123456";//密码
+    const std::string passwd = "Wunuofan123@%";//密码
     const std::string db = "oj";//数据库名称
     const unsigned int port = 3306;//端口
 
@@ -61,7 +61,6 @@ namespace ns_model
             mysql_set_character_set(my,"utf8mb4");
             
             //mysql_query成功时返回0
-            // LOG(LogLevel::DEBUG) << sql;
             if(mysql_query(my,sql.c_str()))
             {
                 LOG(LogLevel::ERROR) << sql << " execute error";

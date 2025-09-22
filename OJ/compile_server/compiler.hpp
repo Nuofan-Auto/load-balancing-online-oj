@@ -44,7 +44,6 @@ namespace ns_compiler
                 //将标准错误重定向到_stderr
                 dup2(_stderr,2);//注意顺序
                 
-                //fork返回值为0:子进程
                 //子进程:进程替换，调用编译器，完成对代码的编译工作:g++ -o target src -std=c++11 -D COMPILE_ONLINE
                 execlp("g++","g++","-o",PathUtil::Exe(file_name).c_str(),PathUtil::Src(file_name).c_str(),"-std=c++11","-D","COMPILE_ONLINE",nullptr);
                 // execlp("g++","g++","-o","./temp/code.exe","./temp/code.cpp","-std=c++11",nullptr);
