@@ -28,8 +28,8 @@ namespace ns_compile_run
             std::string exe = PathUtil::Exe(file_name);
             if(FileUtil::IsFileExists(exe)) unlink(exe.c_str());
 
-            std::string run_error = PathUtil::RunErr(file_name);
-            if(FileUtil::IsFileExists(run_error)) unlink(run_error.c_str());
+            // std::string run_error = PathUtil::RunErr(file_name);
+            // if(FileUtil::IsFileExists(run_error)) unlink(run_error.c_str());
 
             std::string _stdin = PathUtil::Stdin(file_name);
             if(FileUtil::IsFileExists(_stdin)) unlink(_stdin.c_str());

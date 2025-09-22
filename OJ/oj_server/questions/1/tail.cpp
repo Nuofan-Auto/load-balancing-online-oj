@@ -1,4 +1,4 @@
-#ifndef COMPILER_ONLIINE
+#ifndef COMPILE_ONLINE
 #include "header.cpp"
 #endif
 //上述条件编译，最终在编译时会裁剪，仅用于写代码时不要报错
@@ -12,7 +12,7 @@ void Test1()
     }
     else
     {
-        std::cout << "没有通过用例1,测试的值是:121" << std::endl;
+        std::cerr << "没有通过用例1,测试的值是:121" << std::endl;
     }
 }
 
@@ -25,7 +25,7 @@ void Test2()
     }
     else
     {
-        std::cout << "没有通过用例1,测试的值是:-10" << std::endl;
+        std::cerr<< "没有通过用例1,测试的值是:-10" << std::endl;
     }
 }
 

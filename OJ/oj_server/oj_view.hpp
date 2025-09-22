@@ -4,7 +4,8 @@
 #include <string>
 #include <vector>
 #include <ctemplate/template.h>
-#include "oj_model.hpp"
+#include "oj_model_file.hpp"
+// #include "oj_model_mysql.hpp"
 
 namespace ns_view
 {
@@ -50,8 +51,9 @@ namespace ns_view
             ctemplate::TemplateDictionary root("one_question");
             root.SetValue("number",q.number);
             root.SetValue("title",q.title);
-            root.SetValue("star",q.number);
+            root.SetValue("star",q.star);
             root.SetValue("pre_code",q.header);
+            // LOG(DEBUG) << "预置代码信息如下" << q.header << std::endl;
             root.SetValue("desc",q.desc);
 
             //2.获取网页模板

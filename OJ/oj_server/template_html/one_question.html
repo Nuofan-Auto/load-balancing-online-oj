@@ -1,114 +1,268 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>题目详情 - {{title}}</title>
-  <style>
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background-color: #f7f9fc;
-      color: #333;
-      margin: 0;
-      padding: 20px;
-      line-height: 1.7;
-    }
-    .container {
-      max-width: 1000px;
-      margin: auto;
-      background-color: white;
-      padding: 30px;
-      border-radius: 10px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    }
-    header {
-      border-bottom: 2px solid #eee;
-      padding-bottom: 15px;
-      margin-bottom: 20px;
-    }
-    h1 {
-      font-size: 1.8rem;
-      color: #2c3e50;
-      margin: 0;
-    }
-    .meta {
-      display: flex;
-      gap: 20px;
-      margin-top: 8px;
-      color: #555;
-      font-size: 0.95rem;
-    }
-    .difficulty {
-      font-weight: bold;
-      color: #e67e22;
-    }
-    .section {
-      margin: 25px 0;
-    }
-    .section-title {
-      font-size: 1.3rem;
-      color: #2c3e50;
-      border-left: 4px solid #3498db;
-      padding-left: 12px;
-      margin-bottom: 12px;
-    }
-    pre {
-      background-color: #f5f7fa;
-      border: 1px solid #ddd;
-      border-radius: 6px;
-      padding: 16px;
-      overflow-x: auto;
-      font-family: 'Courier New', monospace;
-      line-height: 1.5;
-    }
-    code {
-      font-family: 'Courier New', monospace;
-      background-color: #eee;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 0.95em;
-    }
-    footer {
-      text-align: center;
-      margin-top: 40px;
-      color: #aaa;
-      font-size: 0.9rem;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{number}}.{{title}}</title>
+    <!-- 引入ACE插件 -->
+    <!-- 官网链接：https://ace.c9.io/ -->
+    <!-- CDN链接：https://cdnjs.com/libraries/ace -->
+    <!-- 使用介绍：https://www.iteye.com/blog/ybc77107-2296261 -->
+    <!-- https://justcode.ikeepstudying.com/2016/05/ace-editor-%E5%9C%A8%E7%BA%BF%E4%BB%A3%E7%A0%81%E7%BC%96%E8%BE%91%E6%9E%81%E5%85%B6%E9%AB%98%E4%BA%AE/ -->
+    <!-- 引入ACE CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.6/ace.js" type="text/javascript"
+        charset="utf-8"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.6/ext-language_tools.js" type="text/javascript"
+        charset="utf-8"></script>
+    <!-- 引入jquery CDN -->
+    <script src="http://code.jquery.com/jquery-2.1.1.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+        }
+
+        .container .navbar {
+            width: 100%;
+            height: 50px;
+            background-color: black;
+            /* 给父级标签设置overflow，取消后续float带来的影响 */
+            overflow: hidden;
+        }
+
+        .container .navbar a {
+            /* 设置a标签是行内块元素，允许你设置宽度 */
+            display: inline-block;
+            /* 设置a标签的宽度,a标签默认行内元素，无法设置宽度 */
+            width: 80px;
+            /* 设置字体颜色 */
+            color: white;
+            /* 设置字体的大小 */
+            font-size: large;
+            /* 设置文字的高度和导航栏一样的高度 */
+            line-height: 50px;
+            /* 去掉a标签的下划线 */
+            text-decoration: none;
+            /* 设置a标签中的文字居中 */
+            text-align: center;
+        }
+
+        /* 设置鼠标事件 */
+        .container .navbar a:hover {
+            background-color: green;
+        }
+
+        .container .navbar .login {
+            float: right;
+        }
+        
+        .container .part1 {
+            width: 100%;
+            height: 600px;
+            overflow: hidden;
+        }
+
+        .container .part1 .left_desc {
+            width: 50%;
+            height: 600px;
+            float: left;
+            overflow: scroll;
+        }
+
+        .container .part1 .left_desc h3 {
+            padding-top: 10px;
+            padding-left: 10px;
+        }
+
+        .container .part1 .left_desc pre {
+            padding-top: 10px;
+            padding-left: 10px;
+            font-size: medium;
+            font-family:'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+        }
+
+        .container .part1 .right_code {
+            width: 50%;
+            float: right;
+        }
+
+        .container .part1 .right_code .ace_editor {
+            height: 600px;
+        }
+        .container .part2 {
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .container .part2 .result {
+            width: 300px;
+            float: left;
+        }
+
+        .container .part2 .btn-submit {
+            width: 120px;
+            height: 50px;
+            font-size: large;
+            float: right;
+            background-color: #26bb9c;
+            color: #FFF;
+            /* 给按钮带上圆角 */
+            /* border-radius: 1ch; */
+            border: 0px;
+            margin-top: 10px;
+            margin-right: 10px;
+        }
+        .container .part2 button:hover {
+            color:green;
+        }
+
+        .container .part2 .result {
+            margin-top: 15px;
+            margin-left: 15px;
+        }
+
+        .container .part2 .result pre {
+            font-size: large;
+        }
+    </style>
 </head>
+
 <body>
-
-  <div class="container">
-
-    <!-- 题目信息头部 -->
-    <header>
-      <h1>{{title}}</h1>
-      <div class="meta">
-        <span><strong>编号：</strong>{{number}}</span>
-        <span><strong>难度：</strong><span class="difficulty">{{star}}</span></span>
-      </div>
-    </header>
-
-    <!-- 题目描述 -->
-    <div class="section">
-      <div class="section-title">题目描述</div>
-      <div class="desc">
-        {{desc}}
-      </div>
+    <div class="container">
+        <!-- 导航栏， 功能不实现-->
+        <div class="navbar">
+            <a href="/">首页</a>
+            <a href="/all_questions">题库</a>
+            <a href="#">竞赛</a>
+            <a href="#">讨论</a>
+            <a href="#">求职</a>
+            <a class="login" href="#">登录</a>
+        </div>
+        <!-- 左右呈现，题目描述和预设代码 -->
+        <div class="part1">
+            <div class="left_desc">
+                <h3><span id="number">{{number}}</span>.{{title}}_{{star}}</h3>
+                <pre>{{desc}}</pre>
+            </div>
+            <div class="right_code">
+                <pre id="code" class="ace_editor"><textarea class="ace_text-input">{{pre_code}}</textarea></pre>
+            </div>
+        </div>
+        <!-- 提交并且得到结果，并显示 -->
+        <div class="part2">
+            <div class="result"></div>
+            <button class="btn-submit" onclick="submit()">提交代码</button>
+        </div>
     </div>
+    <script>
+        //初始化对象
+        editor = ace.edit("code");
 
-    <!-- 预置代码 -->
-    <div class="section">
-      <div class="section-title">请在此处填写代码</div>
-      <pre><code>{{pre_code}}</code></pre>
-    </div>
+        //设置风格和语言（更多风格和语言，请到github上相应目录查看）
+        // 主题大全：http://www.manongjc.com/detail/25-cfpdrwkkivkikmk.html
+        editor.setTheme("ace/theme/monokai");
+        editor.session.setMode("ace/mode/c_cpp");
 
-    <!-- 提示或尾部信息 -->
-    <footer>
-      Powered by CodeJudge · 个人独立开发在线评测系统
-    </footer>
+        // 字体大小
+        editor.setFontSize(16);
+        // 设置默认制表符的大小:
+        editor.getSession().setTabSize(4);
 
-  </div>
+        // 设置只读（true时只读，用于展示代码）
+        editor.setReadOnly(false);
 
+        // 启用提示菜单
+        ace.require("ace/ext/language_tools");
+        editor.setOptions({
+            enableBasicAutocompletion: true,
+            enableSnippets: true,
+            enableLiveAutocompletion: true
+        });
+
+        function submit(){
+            // alert("嘿嘿!");
+            
+            // 1.收集提交时当前页面的有关信息：用户提交的代码和number题号
+            var code = editor.getSession().getValue();
+            // console.log(code);//将代码显示到控制台中
+            var number = $(".container .part1 .left_desc h3 #number").text();//获取特定数字
+            // console.log(number);
+            var judge_url = "/judge/" + number;
+            // console.log(judge_url);
+            
+            //2.已经获取到代码和number,构建json,通过ajax向后台发起请求            
+            $.ajax({
+                method: 'POST',   //对应后端的功能路由
+                url: judge_url,   //向后端指定的url发起请求
+                dataType: 'json', //告知server,我需要什么格式
+                contentType: 'application/json;charset=utf-8',//告知server,我是什么格式
+                data: JSON.stringify({
+                    'code': code,
+                    'input': ''
+                }),
+
+                //成功得到结果后
+                success: function(data){
+                    //成功得到结果,通过控制台显示
+                    console.log(data);
+                    // console.log(data.stderr);
+                    // console.log(data.stdout);
+                    show_result(data);
+                }
+            });
+
+            //3.此时已经拿到后台返回结果，解析并显示到result中
+            function show_result(data)
+            {
+                // console.log(data.status);
+                // console.log(data.desc);
+                
+                //拿到result结果标签
+                var result_div = $(".container .part2 .result");
+                //清空上一次的结果
+                result_div.empty();
+                
+                //首先拿到结果的状态码和结果描述：这两个数据任何情况都存在
+                var status = data.status;//状态码不需要返回给用户
+                var desc = data.desc;
+                
+                var desc_lable = $("<pre>",{
+                    text : desc
+                });
+                desc_lable.appendTo(result_div);//添加到result结果中
+                if(status == 0)
+                {
+                    //stdout,stderr只要在编译运行一切正常时才有
+                    //编译运行一切正常，结果通过与否看测试用例通过情况,并将相应结果显示用户
+                    var stdout = data.stdout;
+                    var stderr = data.stderr;
+                    var stdout_lable = $("<pre>",{
+                       text : stdout 
+                    });
+                    var stderr_lable = $("<pre>",{
+                       text : stderr
+                    });
+                    stdout_lable.appendTo(result_div);//添加到result结果中
+                    stderr_lable.appendTo(result_div);//添加到result结果中
+                    // console.log(stdout);
+                    // console.log(stderr);
+                }
+                else
+                {
+                    //do nothing
+                }
+            }
+        }
+    </script>
 </body>
+
 </html>

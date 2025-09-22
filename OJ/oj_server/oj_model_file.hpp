@@ -54,7 +54,7 @@ namespace ns_model
             std::ifstream in(question_list);
             if(!in.is_open())
             {
-                LOG(FATAL) << "加载题库文件失败,请检查是否存在题库文件" << std::endl;
+                LOG(LogLevel::FATAL) << "加载题库文件失败,请检查是否存在题库文件";
                 return false;
             }
             //读取question_list中每行信息：按行读取
@@ -67,7 +67,7 @@ namespace ns_model
                 Question q;
                 if(tokens.size() != 5)
                 {
-                    LOG(WARNING) << "加载题库内容部分失败,请检查题库" << std::endl;
+                    LOG(LogLevel::WARNING) << "加载题库内容部分失败,请检查题库";
                     continue;
                 }
                 q.number = tokens[0];
@@ -84,7 +84,7 @@ namespace ns_model
                 q.tail = FileUtil::ReadFile(question_number_path + question_tail);             
                 questions.insert({q.number,q});
             }
-            LOG(INFO) << "加载题库全部成功" << std::endl;
+            LOG(LogLevel::INFO) << "加载题库全部成功";
             in.close();
             return true;
         }
@@ -94,7 +94,7 @@ namespace ns_model
         {
             if(questions.size() == 0)
             {
-                LOG(ERROR) << "用户获取所有问题失败" << std::endl;
+                LOG(LogLevel::ERROR) << "用户获取所有问题失败";
                 return false;
             }
             for(const auto& e : questions)
@@ -108,7 +108,7 @@ namespace ns_model
             const auto& iter = questions.find(number);
             if(iter == questions.end())
             {
-                LOG(ERROR) << "用户获取一个问题失败" << std::endl;
+                LOG(LogLevel::ERROR) << "用户获取一个问题失败";
                 return false;
             }
             q = iter->second;

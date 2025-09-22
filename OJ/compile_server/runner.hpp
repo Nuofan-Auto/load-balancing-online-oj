@@ -74,16 +74,17 @@ namespace ns_runner
            int _stdout_fd = open(_stdout.c_str(),O_CREAT | O_WRONLY,0644);
            int _stderr_fd = open(_stderr.c_str(),O_CREAT | O_WRONLY,0644);
 
+
            if(_stdin_fd < 0 || _stdout_fd < 0 || _stderr_fd < 0)
            {
-                LOG(ERROR) << "运行时,打开stdin,stdout,stderr中出现错误" << std::endl;
+                LOG(LogLevel::ERROR) << "运行时,打开stdin,stdout,stderr中出现错误";
                 return -1;
            }
            
            pid_t pid = fork();
            if(pid < 0)
            {
-                LOG(ERROR) << "运行时创建子进程失败" << std::endl;
+                LOG(LogLevel::ERROR) << "运行时创建子进程失败";
                 close(_stdin_fd);
                 close(_stdout_fd);
                 close(_stderr_fd);
@@ -97,7 +98,7 @@ namespace ns_runner
                 dup2(_stderr_fd,2);
                 SetProcessLimit(cpu_limit,mem_limit);
                 execl(file_exe.c_str(),file_exe.c_str(),nullptr);
-                LOG(ERROR) << "运行时进程替换错误" << std::endl;
+                LOG(LogLevel::ERROR) << "运行时进程替换错误";
                 return -3;
             }
            else
@@ -108,7 +109,7 @@ namespace ns_runner
                 close(_stderr_fd);
                 int status = 0;
                 waitpid(pid,&status,0);
-                LOG(INFO) << "可执行程序正常运行完毕" << std::endl;
+                LOG(LogLevel::INFO) << "可执行程序正常运行完毕";
                 // std::cout << ((status >> 8) & 0xFF) << std::endl; 
                 return status & 0x7F;//status低16位中的高8位存储返回值，低8位中的最高位表示是否core dump,剩下的7位表示退出信号：0表示正常退出
            }

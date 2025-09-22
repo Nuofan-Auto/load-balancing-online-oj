@@ -1,3 +1,32 @@
-项目核心为三个模块：
-1. comm:公共模块
-2. 
+# 项目介绍
+    一款C++的在线OJ刷题平台
+
+# 项目结构
+    1. comm:公共方法类模块
+    2. compile_server:后端编译运行模块
+    3. oj_server:提供OJ平台，与前端交互模块
+
+# 如何编译运行
+
+## 编译
+    cd OJ
+    make
+## 运行
+    运行oj_server模块
+    cd output/oj_server
+    ./oj_server port(具体端口号)
+
+    运行compile_server模块
+    cd output/compile_server
+    ./compile_server 8081
+    ./compile_server 8082
+    ./compile_server 8083
+    启动运行的compile_server服务数以及具体绑定的端口号,可根据实际情况进行修改,但注意一同修改OJ/oj_server/conf/machine_service.conf这个配置文件
+
+# 维护
+    可能实际运行过程中,存在compile_server服务挂掉的情况,oj_server提供了上线方案:只用于全部机器都下线后,重新上线所有机器
+    当oj_server输出日志中说明后台compile_server服务全部离线时,在命令行中输入ctrl+c,同时全部重新运行compile_server模块,即可完成重新上线
+
+# 模式选择
+    关于oj_server题库的加载提供两种方案:文件加载方案和mysql数据库加载方案
+    两种方案的oj_model的hpp文件均已提供,文件方案直接编译运行即可,数据库方案需自行部署mysqld服务端,录入题目,同时更改OJ/oj_server/oj_model_mysql.hpp文件中相关客户端连接信息

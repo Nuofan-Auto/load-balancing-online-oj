@@ -28,7 +28,7 @@ namespace ns_compiler
             pid_t pid = fork();
             if(pid < 0)
             {
-                LOG(ERROR) << "创建子进程失败" << std::endl;
+                LOG(LogLevel::ERROR) << "创建子进程失败";
                 return false;
             }
             else if(pid == 0)
@@ -37,7 +37,7 @@ namespace ns_compiler
                 int _stderr = open(PathUtil::CompilerErr(file_name).c_str(),O_CREAT | O_WRONLY,0644);//错误文件：自身有读写权限，所属组和other具有读权限
                 if(_stderr < 0)
                 {
-                    LOG(ERROR) << "没有形成错误文件" << std::endl;
+                    LOG(LogLevel::ERROR) << "没有形成错误文件";
                     exit(1);
                 }
                 
@@ -45,12 +45,12 @@ namespace ns_compiler
                 dup2(_stderr,2);//注意顺序
                 
                 //fork返回值为0:子进程
-                //子进程:进程替换，调用编译器，完成对代码的编译工作:g++ -o target src -std=c++11
-                execlp("g++","g++","-o",PathUtil::Exe(file_name).c_str(),PathUtil::Src(file_name).c_str(),"-std=c++11",nullptr);
+                //子进程:进程替换，调用编译器，完成对代码的编译工作:g++ -o target src -std=c++11 -D COMPILE_ONLINE
+                execlp("g++","g++","-o",PathUtil::Exe(file_name).c_str(),PathUtil::Src(file_name).c_str(),"-std=c++11","-D","COMPILE_ONLINE",nullptr);
                 // execlp("g++","g++","-o","./temp/code.exe","./temp/code.cpp","-std=c++11",nullptr);
                 //以nullptr结尾，表示可变参数传入结束，控制逻辑
 
-                LOG(ERROR) << "启动编译器g++失败,可能是参数错误" << std::endl;
+                LOG(LogLevel::ERROR) << "启动编译器g++失败,可能是参数错误";
                 exit(1);
             }
             else
@@ -61,10 +61,10 @@ namespace ns_compiler
                 //此时g++编译已经完成
                 if(FileUtil::IsFileExists(PathUtil::Exe(file_name)))
                 {
-                    LOG(INFO) << "g++编译成功" << std::endl;
+                    LOG(LogLevel::INFO) << "g++编译成功";
                     return true;
                 }
-                LOG(ERROR) << "可执行文件不存在" << std::endl;
+                LOG(LogLevel::ERROR) << "可执行文件不存在";
                 return false; 
             }
         }
