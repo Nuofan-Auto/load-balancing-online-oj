@@ -117,15 +117,6 @@ namespace ns_model
             return true;
         }
 
-        //获取OJ首页内容
-        bool GetHomePage(std::string &out)
-        {
-            std::string root = webroot + "index.html";
-            out = FileUtil::ReadFile(root);
-            if(out.size())
-                return true;
-            return false;
-        }
         ~Model()
         {}
     };

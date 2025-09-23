@@ -7,10 +7,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{number}}.{{title}}</title>
     <!-- 引入ACE插件 -->
-    <!-- 官网链接：https://ace.c9.io/ -->
-    <!-- CDN链接：https://cdnjs.com/libraries/ace -->
-    <!-- 使用介绍：https://www.iteye.com/blog/ybc77107-2296261 -->
-    <!-- https://justcode.ikeepstudying.com/2016/05/ace-editor-%E5%9C%A8%E7%BA%BF%E4%BB%A3%E7%A0%81%E7%BC%96%E8%BE%91%E6%9E%81%E5%85%B6%E9%AB%98%E4%BA%AE/ -->
     <!-- 引入ACE CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.2.6/ace.js" type="text/javascript"
         charset="utf-8"></script>
@@ -35,7 +31,6 @@
             width: 100%;
             height: 50px;
             background-color: black;
-            /* 给父级标签设置overflow，取消后续float带来的影响 */
             overflow: hidden;
         }
 
@@ -167,8 +162,6 @@
         //初始化对象
         editor = ace.edit("code");
 
-        //设置风格和语言（更多风格和语言，请到github上相应目录查看）
-        // 主题大全：http://www.manongjc.com/detail/25-cfpdrwkkivkikmk.html
         editor.setTheme("ace/theme/monokai");
         editor.session.setMode("ace/mode/c_cpp");
 
@@ -177,7 +170,7 @@
         // 设置默认制表符的大小:
         editor.getSession().setTabSize(4);
 
-        // 设置只读（true时只读，用于展示代码）
+        // 设置编辑功能（true时只读，用于展示代码）
         editor.setReadOnly(false);
 
         // 启用提示菜单
@@ -189,15 +182,11 @@
         });
 
         function submit(){
-            // alert("嘿嘿!");
             
             // 1.收集提交时当前页面的有关信息：用户提交的代码和number题号
             var code = editor.getSession().getValue();
-            // console.log(code);//将代码显示到控制台中
             var number = $(".container .part1 .left_desc h3 #number").text();//获取特定数字
-            // console.log(number);
             var judge_url = "/judge/" + number;
-            // console.log(judge_url);
             
             //2.已经获取到代码和number,构建json,通过ajax向后台发起请求            
             $.ajax({
@@ -212,10 +201,6 @@
 
                 //成功得到结果后
                 success: function(data){
-                    //成功得到结果,通过控制台显示
-                    console.log(data);
-                    // console.log(data.stderr);
-                    // console.log(data.stdout);
                     show_result(data);
                 }
             });
@@ -223,10 +208,7 @@
             //3.此时已经拿到后台返回结果，解析并显示到result中
             function show_result(data)
             {
-                // console.log(data.status);
-                // console.log(data.desc);
-                
-                //拿到result结果标签
+                //拿到result位置
                 var result_div = $(".container .part2 .result");
                 //清空上一次的结果
                 result_div.empty();
@@ -253,12 +235,6 @@
                     });
                     stdout_lable.appendTo(result_div);//添加到result结果中
                     stderr_lable.appendTo(result_div);//添加到result结果中
-                    // console.log(stdout);
-                    // console.log(stderr);
-                }
-                else
-                {
-                    //do nothing
                 }
             }
         }

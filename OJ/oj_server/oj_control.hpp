@@ -72,7 +72,7 @@ namespace ns_control
 
         std::vector<int> _online;//所有在线主机的id
         std::vector<int> _offline;//所有离线主机的id
-        std::mutex _mutex;//使用两把锁管理,存在并发问题:待解决
+        std::mutex _mutex;
     public:
         LoadBalance()
         {
@@ -141,7 +141,7 @@ namespace ns_control
             {
                 if(min_load > _machines[_online[i]]._load)
                 {
-                    min_load = _machines[_online[i]]._load;//关于load,负载均衡模块和机器模块使用不同的锁，可能有并发问题：待解决
+                    min_load = _machines[_online[i]]._load;
                     id = _online[i];
                     *m = &_machines[_online[i]];                            
                 }
@@ -259,7 +259,7 @@ namespace ns_control
         bool HomePage(std::string& out)
         {
             bool ret = true;
-            if(!_model.GetHomePage(out))
+            if(!_view.GetHomePage(out))
             {
                 ret = false;
                 out = "获取OJ首页失败";

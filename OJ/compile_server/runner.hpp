@@ -109,7 +109,7 @@ namespace ns_runner
                 close(_stderr_fd);
                 int status = 0;
                 waitpid(pid,&status,0);
-                LOG(LogLevel::INFO) << "可执行程序正常运行完毕";
+                LOG(LogLevel::INFO) << "正常启动运行可执行程序";
                 // std::cout << ((status >> 8) & 0xFF) << std::endl; 
                 return status & 0x7F;//status低16位中的高8位存储返回值，低8位中的最高位表示是否core dump,剩下的7位表示退出信号：0表示正常退出
            }

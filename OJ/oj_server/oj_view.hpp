@@ -61,5 +61,15 @@ namespace ns_view
             //3.进行渲染
             tpl->Expand(&out,&root);
         }
+
+        //获取OJ首页内容
+        bool GetHomePage(std::string &out)
+        {
+            std::string root = webroot + "index.html";
+            out = FileUtil::ReadFile(root);
+            if(out.size())
+                return true;
+            return false;
+        }
     };
 }
