@@ -45,9 +45,9 @@ int main(int argc,char* argv[])
     svr.Get("/all_questions",[&ctl](const Request &req,Response &resp){
         std::string res;
         ctl.AllQuestions(res);
-        
         //res中为相应的html内容
         resp.set_content(res,"text/html;charset=utf-8");
+        resp.status = 200;
     });
 
     //用户获取特定题目
@@ -58,15 +58,17 @@ int main(int argc,char* argv[])
         std::string number = req.matches[1];
         ctl.OneQuestion(res,number);
         resp.set_content(res,"text/html;charset=utf-8");
+        resp.status = 200;
     });
 
     //用户提交代码，使用我们的判题功能(1. 每道题的测试用例 2. compile_and_run)
     svr.Post(R"(/judge/(\d+))",[&ctl](const Request &req,Response &resp){
-        // LOG(DEBUG) << "进入Post回调模块" << std::endl;
+
         std::string number = req.matches[1];
         std::string res;
         ctl.Judge(number,req.body,res);
         resp.set_content(res,"application/json;charset=utf-8");
+        resp.status = 201;
     });
     svr.listen("0.0.0.0",std::stoi(argv[1]));
     return 0;

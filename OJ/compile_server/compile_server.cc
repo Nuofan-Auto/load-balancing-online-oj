@@ -27,6 +27,7 @@ int main(int argc,char* argv[])
             CompileRun::Start(in_json,out_json);
             //要传递回去的内容正是out_json
             resp.set_content(out_json,"application/json;charset=utf-8");
+            resp.status = 201;
         }
     });
     svr.listen("0.0.0.0",std::stoi(argv[1]));

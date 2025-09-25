@@ -312,7 +312,7 @@ namespace ns_control
                 if(auto res = client.Post("/compile_and_run",compile_json,"application/json;charset=utf-8"))
                 {
                     //拿到编译之后的结果
-                    if(res->status == 200)
+                    if(res->status == 201)
                     {
                         out_json = res->body;
                         m->LoadDecrease();//请求处理完毕,减少相应负载
