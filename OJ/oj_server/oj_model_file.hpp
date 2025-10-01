@@ -27,6 +27,10 @@ namespace ns_model
         std::string desc;  //题目描述
         std::string header;//预设给用户在线编辑器中的代码
         std::string tail;  //题目的测试代码，需要和header拼接
+
+        std::string mode;//标明题目类型:IO或Interface
+        std::string IO_Input_File;//测试IO型题目的输入重定向文件路径
+        std::string IO_Output_File;//IO型题目的输出比对
     };
     
     const std::string webroot = "./wwwroot/";
@@ -36,6 +40,9 @@ namespace ns_model
     const std::string question_desc = "desc.txt";
     const std::string question_header = "header.cpp";
     const std::string question_tail = "tail.cpp";
+    const std::string question_input = "InputFile.txt";
+    const std::string question_output = "OutputFile.txt";
+    const std::string question_path_IO = "../oj_server/questions/";//由于需要在run模块中找到,因此特别设置
     //与数据进行交互
     class Model
     {
@@ -66,7 +73,7 @@ namespace ns_model
                 std::vector<std::string> tokens;
                 StringUtil::SplitString(line,tokens,question_sep);
                 Question q;
-                if(tokens.size() != 5)
+                if(tokens.size() != 6)
                 {
                     LOG(LogLevel::WARNING) << "加载题库内容部分失败,请检查题库";
                     continue;
@@ -74,15 +81,22 @@ namespace ns_model
                 q.number = tokens[0];
                 q.title = tokens[1];
                 q.star = tokens[2];
-                q.cpu_limit = atoi(tokens[3].c_str());
-                q.mem_limit = atoi(tokens[4].c_str());
+                q.mode = tokens[3];//读取题目模式
+                q.cpu_limit = atoi(tokens[4].c_str());
+                q.mem_limit = atoi(tokens[5].c_str());
 
                 std::string question_number_path = question_path + q.number;
                 question_number_path += "/";
                 //将题目的具体描述，header代码，tail代码都读取出来
                 q.desc = FileUtil::ReadFile(question_number_path + question_desc);
                 q.header = FileUtil::ReadFile(question_number_path + question_header);
-                q.tail = FileUtil::ReadFile(question_number_path + question_tail);             
+                if(q.mode == "Interface")
+                    q.tail = FileUtil::ReadFile(question_number_path + question_tail);   
+                if(q.mode == "IO")
+                {
+                    q.IO_Input_File = question_path_IO + q.number + "/" + question_input; 
+                    q.IO_Output_File = question_path_IO + q.number + "/" + question_output;
+                }
                 questions.insert({q.number,q});//此处未转移资源
                 ordered_questions.push_back(std::move(q));
             }

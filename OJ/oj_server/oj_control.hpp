@@ -287,10 +287,18 @@ namespace ns_control
             compile_value["input"] = in_value["input"].asString();
             
             //区分接口型题目和I/O型题目
-            if(compile_value["mode"] == "Interface")
-                compile_value["code"] = code + "\n" + q.tail;//这一步非常重要
+            compile_value["mode"] = q.mode;
+            if(compile_value["mode"].asString() == "Interface")
+                compile_value["code"] = code + "\n" + q.tail;//接口型拼接,IO不拼接
+            else
+                compile_value["code"] = code;
             compile_value["cpu_limit"] = q.cpu_limit;
             compile_value["mem_limit"] = q.mem_limit;
+            if(compile_value["mode"].asString() == "IO")
+            {
+                compile_value["IO_Input"] = q.IO_Input_File;
+                compile_value["IO_Output"] = q.IO_Output_File;
+            }
             Json::StyledWriter writer;
             std::string compile_json = writer.write(compile_value);//拿到发送给后端compile_and_run模块的json串
 

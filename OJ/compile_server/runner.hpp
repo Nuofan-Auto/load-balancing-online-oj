@@ -49,7 +49,7 @@ namespace ns_runner
         * cpu_limit:s为单位
         * mem_limit:kb为单位
         *****************/
-        static int Run(const std::string &file_name,int cpu_limit,int mem_limi,std::string& mode)
+        static int Run(const std::string &file_name,std::string& IO_Input,std::string& IO_Output,const std::string& mode,int cpu_limit,int mem_limit)
         {
             /*
             程序运行结果：
@@ -67,7 +67,11 @@ namespace ns_runner
             4. 标准错误：运行时相关错误信息
             */
            std::string file_exe = PathUtil::Exe(file_name);
-           std::string _stdin = PathUtil::Stdin(file_name);
+           std::string _stdin;
+           if(mode == "IO")
+                _stdin = IO_Input;
+           else
+                _stdin = PathUtil::Stdin(file_name);
            std::string _stdout = PathUtil::Stdout(file_name);
            std::string _stderr = PathUtil::Stderr(file_name);
   
@@ -97,6 +101,11 @@ namespace ns_runner
            {
                 //子进程
                 dup2(_stdin_fd,0);
+                // int x;
+                // while(std::cin >> x)
+                // {
+                //     std::cout << x << std::endl;
+                // }
                 dup2(_stdout_fd,1);                
                 dup2(_stderr_fd,2);
                 SetProcessLimit(cpu_limit,mem_limit);

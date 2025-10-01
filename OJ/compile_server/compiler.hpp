@@ -44,9 +44,9 @@ namespace ns_compiler
                 //将标准错误重定向到_stderr
                 dup2(_stderr,2);//注意顺序
                 
-                //子进程:进程替换，调用编译器，完成对代码的编译工作:g++ -o target src -std=c++11 -D COMPILE_ONLINE
-                execlp("g++","g++","-o",PathUtil::Exe(file_name).c_str(),PathUtil::Src(file_name).c_str(),"-std=c++11","-D","COMPILE_ONLINE",nullptr);
-                // execlp("g++","g++","-o","./temp/code.exe","./temp/code.cpp","-std=c++11",nullptr);
+                //子进程:进程替换，调用编译器，完成对代码的编译工作:g++ -o target src -std=c++17 -D COMPILE_ONLINE
+                execlp("g++","g++","-o",PathUtil::Exe(file_name).c_str(),PathUtil::Src(file_name).c_str(),"-std=c++17","-D","COMPILE_ONLINE",nullptr);
+                // execlp("g++","g++","-o","./temp/code.exe","./temp/code.cpp","-std=c++17",nullptr);
                 //以nullptr结尾，表示可变参数传入结束，控制逻辑
 
                 LOG(LogLevel::ERROR) << "启动编译器g++失败,可能是参数错误";

@@ -9,6 +9,7 @@
 #include <atomic>
 #include <fstream>
 #include <boost/algorithm/string.hpp>
+// #include "log.hpp"
 namespace ns_util
 {
     const std::string temp_path = "./temp/";
@@ -153,6 +154,21 @@ namespace ns_util
             boost::split(target,str,boost::is_any_of(sep),boost::algorithm::token_compress_on);
             //is_any_of(sep):sep中的任何一个字符均可作为分隔符
             //token_compress_on:如果两个分隔符中的内容为空，没有内容，则进行压缩，即不存在于最终的target中
+        }
+    };
+
+    //IO的判题逻辑
+    class JudgeUtil
+    {
+    public:
+        static std::string Judge(std::string& output,std::string IO_Output)
+        {
+            //如何进行比对
+            std::string right_answer = FileUtil::ReadFile(IO_Output);
+            std::string ret = "测试用例未全部通过";
+            if(output == right_answer)
+                ret = "测试用例全部通过";
+            return ret;
         }
     };
 }

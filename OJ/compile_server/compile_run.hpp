@@ -124,6 +124,13 @@ namespace ns_compile_run
             int cpu_limit = in_value["cpu_limit"].asInt();
             int mem_limit = in_value["mem_limit"].asInt();
             std::string mode = in_value["mode"].asString();
+            std::string IO_Input;
+            std::string IO_Output;
+            if(mode == "IO")
+            {
+                IO_Input = in_value["IO_Input"].asString();
+                IO_Output = in_value["IO_Output"].asString();
+            }
             
             Json::Value out_value;
             int status;//状态码，用于out_value中
@@ -152,7 +159,7 @@ namespace ns_compile_run
                 goto END;
             }
 
-            ret = Runner::Run(file_name,cpu_limit,mem_limit,mode);
+            ret = Runner::Run(file_name,IO_Input,IO_Output,mode,cpu_limit,mem_limit);
             if(ret < 0)
             {
                 status = -2;
@@ -168,7 +175,10 @@ namespace ns_compile_run
             if(status == 0)
             {
                 //运行成功,存在运行成功或错误结果
-                out_value["stdout"] = FileUtil::ReadFile(PathUtil::Stdout(file_name),true);
+                std::string output = FileUtil::ReadFile(PathUtil::Stdout(file_name),true);
+                if(mode == "IO")
+                    output = JudgeUtil::Judge(output,IO_Output);
+                out_value["stdout"] = output;
                 out_value["stderr"] = FileUtil::ReadFile(PathUtil::Stderr(file_name));
             }
             
