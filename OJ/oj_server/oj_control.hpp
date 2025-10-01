@@ -9,8 +9,8 @@
 #include <algorithm>
 #include "../comm/util.hpp"
 #include "../comm/log.hpp"
-#include "oj_model_file.hpp"
-// #include "oj_model_mysql.hpp"
+// #include "oj_model_file.hpp"
+#include "oj_model_mysql.hpp"
 #include "oj_view.hpp"
 #include "../comm/httplib.h"
 

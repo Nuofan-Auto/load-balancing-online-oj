@@ -29,6 +29,10 @@ namespace ns_model
         std::string desc;  //题目描述
         std::string header;//预设给用户在线编辑器中的代码
         std::string tail;  //题目的测试代码，需要和header拼接
+
+        std::string mode;//标明题目类型:IO或Interface
+        std::string IO_Input_File;//测试IO型题目的输入重定向文件路径
+        std::string IO_Output_File;//IO型题目的输出比对
     };
     
     const std::string webroot = "./wwwroot/";//web根目录
@@ -97,6 +101,12 @@ namespace ns_model
                 q.tail = row[5];
                 q.cpu_limit = atoi(row[6]);
                 q.mem_limit = atoi(row[7]);
+                q.mode = row[8];
+                if(q.mode == "IO")
+                {
+                    q.IO_Input_File = row[9];
+                    q.IO_Output_File = row[10];
+                }
 
                 out.push_back(std::move(q));
             }
