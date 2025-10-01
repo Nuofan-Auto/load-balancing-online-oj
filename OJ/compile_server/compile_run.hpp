@@ -123,6 +123,7 @@ namespace ns_compile_run
             std::string input = in_value["input"].asString();
             int cpu_limit = in_value["cpu_limit"].asInt();
             int mem_limit = in_value["mem_limit"].asInt();
+            std::string mode = in_value["mode"].asString();
             
             Json::Value out_value;
             int status;//状态码，用于out_value中
@@ -151,7 +152,7 @@ namespace ns_compile_run
                 goto END;
             }
 
-            ret = Runner::Run(file_name,cpu_limit,mem_limit);
+            ret = Runner::Run(file_name,cpu_limit,mem_limit,mode);
             if(ret < 0)
             {
                 status = -2;

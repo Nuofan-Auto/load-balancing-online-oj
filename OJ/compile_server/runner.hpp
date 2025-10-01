@@ -23,14 +23,17 @@ namespace ns_runner
         {
             struct rlimit cpur;
             cpur.rlim_cur = cpu_limit;
-            cpur.rlim_max = RLIM_INFINITY;
+            cpur.rlim_max = cpur.rlim_cur + 1;//降低硬上限,避免用户的非法行为:不具备相应权限的进程,只能降低,不能再提升:使用1s进行缓冲
+            // cpur.rlim_max = RLIM_INFINITY;
             setrlimit(RLIMIT_CPU,&cpur);
 
             struct rlimit memr;
-            cpur.rlim_cur = mem_limit * 1024;
-            cpur.rlim_max = RLIM_INFINITY;
-            setrlimit(RLIMIT_AS,&cpur);            
+            memr.rlim_cur = mem_limit * 1024;
+            memr.rlim_max = memr.rlim_cur + 1;//1byte用于缓冲
+            // memr.rlim_max = RLIM_INFINITY;
+            setrlimit(RLIMIT_AS,&memr);            
         }
+
         public:
         Runner()
         {}
@@ -46,7 +49,7 @@ namespace ns_runner
         * cpu_limit:s为单位
         * mem_limit:kb为单位
         *****************/
-        static int Run(const std::string &file_name,int cpu_limit,int mem_limit)
+        static int Run(const std::string &file_name,int cpu_limit,int mem_limi,std::string& mode)
         {
             /*
             程序运行结果：

@@ -9,8 +9,8 @@
 #include <algorithm>
 #include "../comm/util.hpp"
 #include "../comm/log.hpp"
-// #include "oj_model_file.hpp"
-#include "oj_model_mysql.hpp"
+#include "oj_model_file.hpp"
+// #include "oj_model_mysql.hpp"
 #include "oj_view.hpp"
 #include "../comm/httplib.h"
 
@@ -285,7 +285,10 @@ namespace ns_control
             //3.重新拼接用户代码+测试用例代码-->形成新代码,同时完成序列化json串
             Json::Value compile_value;
             compile_value["input"] = in_value["input"].asString();
-            compile_value["code"] = code + "\n" + q.tail;//这一步非常重要
+            
+            //区分接口型题目和I/O型题目
+            if(compile_value["mode"] == "Interface")
+                compile_value["code"] = code + "\n" + q.tail;//这一步非常重要
             compile_value["cpu_limit"] = q.cpu_limit;
             compile_value["mem_limit"] = q.mem_limit;
             Json::StyledWriter writer;
