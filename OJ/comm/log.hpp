@@ -8,7 +8,7 @@
 #include <unistd.h>
 #include <memory>
 #include <sstream>
-#include "Mutex.hpp"
+#include "mutex.hpp"
 
 // 规定出场景的日志等级
 namespace ns_log
@@ -217,7 +217,7 @@ namespace ns_log
         std::unique_ptr<LogStrategy> _strategy;
     };
 
-    Logger logger;
+Logger logger;
 
 #define LOG(level) logger(level, __FILE__, __LINE__)
 #define EnableConsoleLogStrategy() logger.EnableConsoleLogStrategy()

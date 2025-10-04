@@ -1,7 +1,7 @@
 #pragma once
-
 #include <iostream>
 #include <string>
+#include <signal.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -10,30 +10,15 @@
 #include <sys/resource.h>
 #include "../comm/log.hpp"
 #include "../comm/util.hpp"
+#include "sand_box.hpp"
 
 namespace ns_runner
 {
     using namespace ns_log;
     using namespace ns_util;
+    using namespace ns_sandbox;
     class Runner
-    {  
-        private:
-
-        static void SetProcessLimit(int cpu_limit,int mem_limit)
-        {
-            struct rlimit cpur;
-            cpur.rlim_cur = cpu_limit;
-            cpur.rlim_max = cpur.rlim_cur + 1;//降低硬上限,避免用户的非法行为:不具备相应权限的进程,只能降低,不能再提升:使用1s进行缓冲
-            // cpur.rlim_max = RLIM_INFINITY;
-            setrlimit(RLIMIT_CPU,&cpur);
-
-            struct rlimit memr;
-            memr.rlim_cur = mem_limit * 1024;
-            memr.rlim_max = memr.rlim_cur + 1;//1byte用于缓冲
-            // memr.rlim_max = RLIM_INFINITY;
-            setrlimit(RLIMIT_AS,&memr);            
-        }
-
+    { 
         public:
         Runner()
         {}
@@ -99,19 +84,18 @@ namespace ns_runner
            }
            else if(pid == 0)
            {
-                //子进程
-                dup2(_stdin_fd,0);
-                // int x;
-                // while(std::cin >> x)
-                // {
-                //     std::cout << x << std::endl;
-                // }
-                dup2(_stdout_fd,1);                
-                dup2(_stderr_fd,2);
-                SetProcessLimit(cpu_limit,mem_limit);
-                execl(file_exe.c_str(),file_exe.c_str(),nullptr);
-                LOG(LogLevel::ERROR) << "运行时进程替换错误";
-                return -3;
+               //  //子进程
+               //  dup2(_stdin_fd,0);
+               //  dup2(_stdout_fd,1);                
+               //  dup2(_stderr_fd,2);
+                
+               //基于tracer-supervisor模式的sand_box
+               int status = run_tracer(file_exe);
+               LOG(LogLevel::DEBUG) << "返回到tracer的status为" << (status & 0x7f);
+               if(WIFSIGNALED(status))
+                    raise(status & 0x7f);
+               else
+                    exit(0);
             }
            else
            {
@@ -122,9 +106,9 @@ namespace ns_runner
                 int status = 0;
                 waitpid(pid,&status,0);
                 LOG(LogLevel::INFO) << "正常启动运行可执行程序";
-                // std::cout << ((status >> 8) & 0xFF) << std::endl; 
                 return status & 0x7F;//status低16位中的高8位存储返回值，低8位中的最高位表示是否core dump,剩下的7位表示退出信号：0表示正常退出
            }
+           return 0;
         }
     };
 }
