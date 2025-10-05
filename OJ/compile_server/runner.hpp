@@ -84,15 +84,14 @@ namespace ns_runner
            }
            else if(pid == 0)
            {
-               //  //子进程
-               //  dup2(_stdin_fd,0);
-               //  dup2(_stdout_fd,1);                
-               //  dup2(_stderr_fd,2);
-                
                //基于tracer-supervisor模式的sand_box
-               int status = run_tracer(file_exe);
-               LOG(LogLevel::DEBUG) << "返回到tracer的status为" << (status & 0x7f);
-               if(WIFSIGNALED(status))
+               int legal = 1;
+               int status = run_tracer(file_exe,mem_limit,cpu_limit,_stdin_fd,_stdout_fd,_stderr_fd,legal);
+               LOG(LogLevel::DEBUG) << status;
+               LOG(LogLevel::DEBUG) << (status & 0x7f);
+               if(!legal)
+                    raise(SIGSYS);
+               else if(WIFSIGNALED(status))
                     raise(status & 0x7f);
                else
                     exit(0);
