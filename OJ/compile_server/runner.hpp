@@ -87,8 +87,6 @@ namespace ns_runner
                //基于tracer-supervisor模式的sand_box
                int legal = 1;
                int status = run_tracer(file_exe,mem_limit,cpu_limit,_stdin_fd,_stdout_fd,_stderr_fd,legal);
-               LOG(LogLevel::DEBUG) << status;
-               LOG(LogLevel::DEBUG) << (status & 0x7f);
                if(!legal)
                     raise(SIGSYS);
                else if(WIFSIGNALED(status))

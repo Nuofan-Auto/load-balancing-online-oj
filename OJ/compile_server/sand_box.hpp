@@ -36,17 +36,21 @@ namespace ns_sandbox
     {
         // 限制:CPU,AS,CORE,FILE_SIZE
         struct rlimit rs;
-        getrlimit(RLIMIT_CPU,&rs);
-        rs.rlim_cur = 1;
+
+        getrlimit(RLIMIT_CPU, &rs);
+        rs.rlim_cur = 1; // s为单位,软硬限制之间需要有缓冲空间,否则SIGXCPU升级为SIGKILL
         setrlimit(RLIMIT_CPU, &rs);
 
-        rs.rlim_cur = rs.rlim_max = mem_limit << 10; // 传入的mem_limit以kb为单位,扩展为MB
+        getrlimit(RLIMIT_AS, &rs);
+        rs.rlim_cur = mem_limit << 10; // 传入的mem_limit以kb为单位,扩展为MB
         setrlimit(RLIMIT_AS, &rs);
 
-        rs.rlim_cur = rs.rlim_max = 0; // 禁止core_dump行为
+        getrlimit(RLIMIT_CORE, &rs);
+        rs.rlim_cur = 0; // 禁止core_dump行为
         setrlimit(RLIMIT_CORE, &rs);
 
-        rs.rlim_cur = rs.rlim_max = 1024 << 20; // 默认规定文件大小不超过1MB
+        getrlimit(RLIMIT_FSIZE, &rs);
+        rs.rlim_cur = 1024 << 20; // 默认规定文件大小不超过1MB
         setrlimit(RLIMIT_FSIZE, &rs);
     }
 
@@ -98,7 +102,7 @@ namespace ns_sandbox
     //     return true;
     // }
 
-    int run_tracer(const std::string &file_exe, int mem_limit, int cpu_limit, int infd, int outfd, int errfd,int& legal)
+    int run_tracer(const std::string &file_exe, int mem_limit, int cpu_limit, int infd, int outfd, int errfd, int &legal)
     {
         pid_t child_pid = fork();
         if (child_pid < 0)
@@ -112,42 +116,78 @@ namespace ns_sandbox
                 Die("seccomp_init failed");
 
             // 2. 黑名单策略 - 追踪 execve
-            if (seccomp_rule_add(ctx, SCMP_ACT_TRACE(0), SCMP_SYS(execve), 0) < 0)
-                Die("seccomp_rule_add execve failed");
-            if (seccomp_rule_add(ctx, SCMP_ACT_TRACE(1), SCMP_SYS(fork), 0) < 0)
-                Die("seccomp_rule_add execve failed");
-            if (seccomp_rule_add(ctx, SCMP_ACT_TRACE(2), SCMP_SYS(vfork), 0) < 0)
-                Die("seccomp_rule_add execve failed");
-            if (seccomp_rule_add(ctx, SCMP_ACT_TRACE(3), SCMP_SYS(clone), 0) < 0)
-                Die("seccomp_rule_add execve failed");
-            if (seccomp_rule_add(ctx, SCMP_ACT_TRACE(4), SCMP_SYS(clone3), 0) < 0)
-                Die("seccomp_rule_add execve failed");
 
-            // 3. 将过滤器从用户空间写入到内核中
-            if (seccomp_load(ctx) < 0)
-                Die("seccomp_load failed");
-            // 4.释放ctx
-            seccomp_release(ctx);
+            const int blacklist_syscalls_arr[] = {
+                // 1. 权限提升与系统控制类
+                SCMP_SYS(setuid),     // 更改用户 ID
+                SCMP_SYS(setgid),     // 更改组 ID
+                SCMP_SYS(setreuid),   // 更改实际/有效用户 ID
+                SCMP_SYS(setresuid),  // 更改实际/有效/保存的用户 ID
+                SCMP_SYS(ptrace),     // 进程跟踪与调试
+                SCMP_SYS(setrlimit),  // 设置系统资源限制
+                SCMP_SYS(getrlimit),  // 获取系统资源限制
 
-            // 5. 允许父进程(Tracer)来追踪自己
+
+                // 2. 网络与通信类
+                SCMP_SYS(socket),     // 创建套接字 (网络连接)
+                SCMP_SYS(connect),    // 连接到远程主机
+                SCMP_SYS(bind),       // 绑定本地地址/端口
+                SCMP_SYS(listen),     // 监听传入连接
+                SCMP_SYS(sendto),     // 发送网络数据
+                SCMP_SYS(recvfrom),   // 接收网络数据
+
+                // 3. 进程创建与管理类
+                SCMP_SYS(fork),     // 创建子进程 (防止 Fork Bomb)
+                SCMP_SYS(vfork),    // 创建子进程 (加速版)
+                SCMP_SYS(clone),    // 创建线程或进程
+                SCMP_SYS(execve),   // 执行新程序
+                SCMP_SYS(kill),     // 发送信号给进程
+                SCMP_SYS(nice),     // 更改进程调度优先级
+
+                // 4. 文件系统修改类
+                SCMP_SYS(unlink),   // 删除文件
+                SCMP_SYS(unlinkat), // 删除文件（基于目录文件描述符）
+                SCMP_SYS(rmdir),    // 删除目录
+                SCMP_SYS(rename),   // 重命名文件
+                SCMP_SYS(chown),    // 更改文件所有者
+                SCMP_SYS(chmod),    // 更改文件权限
+                SCMP_SYS(mknod),    // 创建特殊文件（如设备文件）
+                SCMP_SYS(mkdir),    // 创建目录
+            };
+            
+            int cnt = 0;
+            for(auto& e : blacklist_syscalls_arr)
+            {
+                if(seccomp_rule_add(ctx, SCMP_ACT_TRACE(cnt++),e, 0) < 0)
+                    Die("seccomp_rule_add execve failed");
+            }
+
+            // 3. 允许父进程(Tracer)来追踪自己
             ptrace(PTRACE_TRACEME, 0, NULL, NULL);
-
-            // 准备执行
-            char *file_path = (char *)file_exe.c_str();
-            char *const argv[] = {file_path, nullptr};
-
-            // 发送信号告诉父进程我准备好了
-            raise(SIGSTOP); // ⭐ 关键：主动停止，让父进程准备好,非常关键的同步握手逻辑
-
-            // 重定向标准输入输出
+           
+            // 4. 重定向标准输入输出
             dup2(infd, 0);
             dup2(outfd, 1);
             dup2(errfd, 2);
+            close(infd);
+            close(outfd);
+            close(errfd);
             SetProcessLimit(cpu_limit, mem_limit);
-            execve(file_exe.c_str(), argv, environ);
 
+            // 5. 发送信号告诉父进程我准备好了
+            raise(SIGSTOP); 
+
+            // 6. 将过滤器从用户空间写入到内核中
+            if (seccomp_load(ctx) < 0)
+                Die("seccomp_load failed");
+            // 7.释放ctx
+            seccomp_release(ctx);
+            
+            char *file_path = (char *)file_exe.c_str();
+            char *const argv[] = {file_path, nullptr};
+            execve(file_exe.c_str(), argv, environ);
             // 进程替换失败
-            raise(SIGKILL);
+            exit(1);
         }
 
         // 第二部分:追踪部分
@@ -165,35 +205,26 @@ namespace ns_sandbox
 
         // 让子进程继续运行
         ptrace(PTRACE_CONT, child_pid, NULL, NULL);
-        // LOG(LogLevel::DEBUG) << "进入主监控循环";
         // 进入主监控循环
-        // int cnt = 0;
         while (true)
         {
             waitpid(child_pid, &status, 0);
-            LOG(LogLevel::DEBUG) << "接收到的status为" << status;
 
             // 如果子进程正常或因信号退出，则跳出循环
             if (WIFEXITED(status) || WIFSIGNALED(status))
             {
-                LOG(LogLevel::DEBUG) << "退出时的status为" << (status & 0x7f);
                 return status;
             }
 
             int event = (status >> 16) & 0xff;
-            // LOG(LogLevel::DEBUG) << event;
-            // LOG(LogLevel::DEBUG) << PTRACE_EVENT_SECCOMP;
 
             // 检查是否是 seccomp 事件
             if (event == PTRACE_EVENT_SECCOMP)
             {
-                // cnt++;
-                // LOG(LogLevel::DEBUG) << "进入seccomp事件";
                 // 获取触发事件的系统调用号
                 struct user_regs_struct regs;
                 ptrace(PTRACE_GETREGS, child_pid, NULL, &regs);
                 unsigned long syscall_num = regs.orig_rax; // x86_64
-                LOG(LogLevel::DEBUG) << "真正接收到的系统调用为" << syscall_num;
 
                 if (syscall_num == __NR_execve)
                 {
@@ -204,41 +235,40 @@ namespace ns_sandbox
                     }
                     else
                     {
-                        // 这是后续的 execve，非法！杀死子进程。
-                        LOG(LogLevel::DEBUG) << "再次execve";
-                        // ptrace(PTRACE_CONT, child_pid, NULL, SIGSYS);
-                        ptrace(PTRACE_KILL, child_pid, NULL, NULL);
-                        legal = 0;
+                        // 这是后续的 execve，非法！杀死子进程
+                        //seccomp事件中,不属于信号劫持的逻辑,所以无法使用ptrace进行信号的重新注入
+                        //ptrace注入的信号不会再被ptrace拦截
+                        //SIGKILL信号不受任何PTRACE影响
+                        ptrace(PTRACE_KILL, child_pid, NULL, NULL);//这是属于再次发送信号,不属于信号的重新注入逻辑
+                        legal = 0;//非法系统调用
                         break;
                     }
                 }
                 else
                 {
-                    LOG(LogLevel::DEBUG) << "其它被追踪的系统调用" << syscall_num;
-                    // // 其他被 seccomp 追踪的系统调用
-                    // ptrace(PTRACE_CONT, child_pid, NULL, SIGSYS);
-                    ptrace(PTRACE_KILL, child_pid, NULL, NULL);
-                    legal = 0;
+                    //其他被 seccomp 追踪的系统调用
+                    ptrace(PTRACE_KILL, child_pid, NULL, NULL);//这里也是一样的
+                    legal = 0;//非法系统调用
                     break;
                 }
             }
-            //确认是接收到信号停止的
-            else if(WIFSTOPPED(status))
+            // 确认是接收到信号停止的
+            else if (WIFSTOPPED(status))
             {
                 int sig = WSTOPSIG(status);
-                LOG(LogLevel::DEBUG) << "实际信号为" << sig;
-                if(sig != SIGTRAP)
+                //非SIGTRAP情况:这种情况是被捕捉为SECCOMP事件的系统调用结束时的发送信号的行为,应该被忽略
+                //PTRACE_CONT:继续运行,无其他限制
+                //PTRACE_SYSCALL:则是在每个系统调用开始和结束时,都会SIGTRAP
+                if (sig != SIGTRAP)
                 {
-                    ptrace(PTRACE_CONT,child_pid,NULL,sig);
+                    ptrace(PTRACE_CONT, child_pid, NULL, sig);
                     break;
                 }
             }
             // 让子进程继续运行
             ptrace(PTRACE_CONT, child_pid, NULL, NULL);
         }
-        LOG(LogLevel::DEBUG) << "父进程进入等待逻辑";
         waitpid(child_pid, &status, 0);
-        LOG(LogLevel::DEBUG) << "父进程完成等待";
         return status;
     }
 
