@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>题目列表 - Online Judge</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <h1>📚 Online Judge</h1>
+        <div class="nav-links">
+            <a href="/index.html">题目列表</a>
+            <a href="/ranking.html">排行榜</a>
+        </div>
+        <div class="user-info" id="userInfo" style="display: none;">
+            <span>欢迎，<span class="username" id="navUsername"></span></span>
+            <a href="/user.html" id="navUserId">我的主页</a>
+            <button onclick="logout()">登出</button>
+        </div>
+        <div id="loginLink">
+            <a href="/login.html">登录</a>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <h2>所有题目</h2>
+        <div id="questionList">
+            <p>加载中...</p>
+        </div>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script>
+        // 页面加载时获取题目列表
+        async function loadQuestions() {
+            try {
+                // 调用后端获取所有题目的接口
+                const response = await fetch(`${API_BASE}/all_questions`);
+                const html = await response.text();
+                
+                // 将返回的HTML插入到页面中
+                document.getElementById('questionList').innerHTML = html;
+                
+            } catch (error) {
+                console.error('Load questions error:', error);
+                document.getElementById('questionList').innerHTML = 
+                    '<p style="color: red;">加载题目失败，请刷新重试</p>';
+            }
+        }
+        
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', () => {
+            loadQuestions();
+        });
+    </script>
+</body>
+</html>
