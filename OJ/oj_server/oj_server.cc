@@ -35,6 +35,7 @@ void Usage()
 // 返回: {"status":0, "msg":"注册成功"} 或 {"status":-1, "msg":"错误信息"}
 void HandleRegister(const Request &req, Response &resp)
 {
+    LOG(LogLevel::DEBUG) << "用户进入注册逻辑";
     // 解析请求body
     Json::Reader reader;
     Json::Value req_json;
@@ -59,11 +60,13 @@ void HandleRegister(const Request &req, Response &resp)
     {
         resp_json["status"] = 0;
         resp_json["msg"] = "注册成功";
+        LOG(LogLevel::DEBUG) << "用户注册成功";
     }
     else
     {
         resp_json["status"] = -1;
         resp_json["msg"] = error_msg;
+        LOG(LogLevel::DEBUG) << "用户注册失败";
     }
 
     resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
@@ -74,6 +77,7 @@ void HandleRegister(const Request &req, Response &resp)
 // 返回: {"status":0, "token":"xxx", "user":{...}} 或 {"status":-1, "msg":"错误信息"}
 void HandleLogin(const Request &req, Response &resp)
 {
+    LOG(LogLevel::DEBUG) << "用户进入登陆逻辑";
     Json::Reader reader;
     Json::Value req_json;
     if (!reader.parse(req.body, req_json))
@@ -103,11 +107,13 @@ void HandleLogin(const Request &req, Response &resp)
         resp_json["user"]["role"] = user.role;
         resp_json["user"]["total_submit"] = user.total_submit;
         resp_json["user"]["accepted_count"] = user.accepted_count;
+        LOG(LogLevel::DEBUG) << "用户登陆成功";
     }
     else
     {
         resp_json["status"] = -1;
         resp_json["msg"] = error_msg;
+        LOG(LogLevel::DEBUG) << "用户登陆失败";
     }
 
     resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
@@ -118,7 +124,7 @@ void HandleLogin(const Request &req, Response &resp)
 void HandleLogout(const Request &req, Response &resp)
 {
     // 从header获取token:token属于header中的一个属性
-    // LOG(LogLevel::DEBUG) << "进入登出逻辑";
+    LOG(LogLevel::DEBUG) << "进入登出逻辑";
     std::string auth_header = req.get_header_value("Authorization");
     Json::Value resp_json;
 
@@ -242,13 +248,15 @@ void HandleGetRanking(const Request &req, Response &resp)
 // 请求body: {"code":"...", "input":"..."}
 void HandleJudge(const Request &req, Response &resp)
 {
-    // LOG(LogLevel::DEBUG) << "进入判题逻辑";
+    LOG(LogLevel::DEBUG) << "进入判题逻辑";
     // 1. 验证用户token
     std::string auth_header = req.get_header_value("Authorization");
     Json::Value resp_json;
 
     if (auth_header.empty() || auth_header.find("Bearer ") != 0)
     {
+        LOG(LogLevel::DEBUG) << "未登录,请先登陆";
+
         resp_json["status"] = -1;
         resp_json["msg"] = "未登录，请先登录";
         resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
@@ -259,6 +267,8 @@ void HandleJudge(const Request &req, Response &resp)
     User user;
     if (!user_ctrl.ValidateToken(token, &user))
     {
+        LOG(LogLevel::DEBUG) << "token无效";
+
         resp_json["status"] = -1;
         resp_json["msg"] = "token无效,请重新登录";
         resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
@@ -282,7 +292,7 @@ void HandleJudge(const Request &req, Response &resp)
     //这里还需要对判题结果进行额外判断(待完善)
     int status = result["res"].asInt(); // 假设0表示AC
     bool accepted = (status == 1);
-    // LOG(LogLevel::DEBUG) << "测试中,status的值为:" << status;
+    LOG(LogLevel::DEBUG) << "测试中,status的值为:" << status;
 
     // 5. 记录提交并更新统计
     user_ctrl.RecordSubmission(user.user_id, number, status);
@@ -292,17 +302,18 @@ void HandleJudge(const Request &req, Response &resp)
     resp.set_content(res, "application/json;charset=utf-8");
 }
 
-void GetOneQuestion(const Request& req,Response resp)
+void GetOneQuestion(const Request& req,Response& resp)
 {
     std::string res;
     std::string number = req.matches[1];
     ctl.OneQuestion(res,number);
-    resp.set_content(res,"text/html;charset=utf-8");
     resp.status = 200;
+    resp.set_content(res,"text/html;charset=utf-8");
 }
 
-void GetAllQuestions(const Request& req,Response resp)
+void GetAllQuestions(const Request& req,Response& resp)
 {
+    LOG(LogLevel::DEBUG) << "获取所有题目";
     std::string res;
     ctl.AllQuestions(res);
     //res中为相应的html内容

@@ -178,7 +178,7 @@ namespace ns_compile_run
             //统一进行处理
             out_value["status"] = status;
             out_value["desc"] = StatusToDesc(status,file_name);
-            out_value["res"] = 0;
+            out_value["res"] = 0;//默认没有AC
             if(status == 0)
             {
                 //运行成功,存在运行成功或错误结果
@@ -191,10 +191,10 @@ namespace ns_compile_run
                 }
                 out_value["stdout"] = output;
                 out_value["stderr"] = FileUtil::ReadFile(PathUtil::Stderr(file_name));
-                out_value["res"] = 0;
                 //程序成功运行完,错误输出为空,说明一定是答案正确
-                if(out_value["stderr"].empty())
+                if(mode != "IO" && out_value["stderr"].asString().empty())
                     out_value["res"] = 1;
+                // LOG(LogLevel::DEBUG) << "最终得到的是否AC结果为:" << out_value["res"].asInt();
             }
             
             //进行序列化

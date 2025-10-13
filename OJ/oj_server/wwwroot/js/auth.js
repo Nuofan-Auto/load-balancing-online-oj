@@ -1,7 +1,7 @@
 // 认证相关的公共函数
 
 // API基础URL
-const API_BASE = 'http://localhost:8080';
+const API_BASE = 'http://175.24.128.174:8080';
 
 // 获取本地存储的token
 function getToken() {
@@ -35,7 +35,7 @@ function isLoggedIn() {
 function getAuthHeaders() {
     const token = getToken();
     return {
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json;charset=utf-8',
         'Authorization': token ? `Bearer ${token}` : ''
     };
 }
