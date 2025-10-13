@@ -17,6 +17,8 @@ static Control ctl;
 static Control* pctl;
  // 用户控制器
 static UserControl user_ctrl;
+
+//恢复后台编译运行机器
 void Recovery(int signo)
 {
     pctl->RecoverAllMachines();
@@ -82,7 +84,7 @@ void HandleLogin(const Request &req, Response &resp)
         resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
         return;
     }
-    LOG(LogLevel::DEBUG) << "用户进入登陆逻辑";
+    // LOG(LogLevel::DEBUG) << "用户进入登陆逻辑";
     std::string username = req_json["username"].asString();
     std::string password = req_json["password"].asString();
 
@@ -116,7 +118,7 @@ void HandleLogin(const Request &req, Response &resp)
 void HandleLogout(const Request &req, Response &resp)
 {
     // 从header获取token:token属于header中的一个属性
-    LOG(LogLevel::DEBUG) << "进入登出逻辑";
+    // LOG(LogLevel::DEBUG) << "进入登出逻辑";
     std::string auth_header = req.get_header_value("Authorization");
     Json::Value resp_json;
 
@@ -166,7 +168,7 @@ void HandleGetUserInfo(const Request &req, Response &resp)
     }
 
     std::string token = auth_header.substr(7);
-    User current_user;
+    User current_user;//当前进行访问操作的用户
     if (!user_ctrl.ValidateToken(token, &current_user))
     {
         resp_json["status"] = -1;
@@ -177,7 +179,7 @@ void HandleGetUserInfo(const Request &req, Response &resp)
 
     // 获取要查询的user_id
     int user_id = atoi(req.matches[1].str().c_str());
-    User user;
+    User user;//实际要访问的用户
 
     if (user_ctrl.GetUserProfile(user_id, &user))
     {
@@ -205,7 +207,7 @@ void HandleGetRanking(const Request &req, Response &resp)
     int limit = 100;
     if (req.has_param("limit"))
     {
-        limit = atoi(req.get_param_value("limit").c_str());
+        limit = atoi(req.get_param_value("limit").c_str());//客户端指定查多少:分页参数,一页显示多少
     }
 
     std::vector<User> ranking;
@@ -234,6 +236,81 @@ void HandleGetRanking(const Request &req, Response &resp)
     resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
 }
 
+// 修改原有的判题路由，添加用户验证和判题后用户提交数和通过数更改
+// POST /judge/:number
+// 请求header: Authorization: Bearer <token>
+// 请求body: {"code":"...", "input":"..."}
+void HandleJudge(const Request &req, Response &resp)
+{
+    // LOG(LogLevel::DEBUG) << "进入判题逻辑";
+    // 1. 验证用户token
+    std::string auth_header = req.get_header_value("Authorization");
+    Json::Value resp_json;
+
+    if (auth_header.empty() || auth_header.find("Bearer ") != 0)
+    {
+        resp_json["status"] = -1;
+        resp_json["msg"] = "未登录，请先登录";
+        resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
+        return;
+    }
+
+    std::string token = auth_header.substr(7);
+    User user;
+    if (!user_ctrl.ValidateToken(token, &user))
+    {
+        resp_json["status"] = -1;
+        resp_json["msg"] = "token无效,请重新登录";
+        resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
+        return;
+    }
+
+    //2.获取题目编号
+    std::string number = req.matches[1];
+    std::string res;
+    
+    //3.调用判题逻辑
+    ctl.Judge(number,req.body,res);
+    resp.set_content(res,"application/json;charset=utf-8");
+    resp.status = 201;
+
+    // 4. 解析判题结果，更新用户统计
+    Json::Reader reader;
+    Json::Value result;
+    reader.parse(res, result);
+
+    //这里还需要对判题结果进行额外判断(待完善)
+    int status = result["res"].asInt(); // 假设0表示AC
+    bool accepted = (status == 1);
+    // LOG(LogLevel::DEBUG) << "测试中,status的值为:" << status;
+
+    // 5. 记录提交并更新统计
+    user_ctrl.RecordSubmission(user.user_id, number, status);
+    user_ctrl.UpdateUserStats(user.user_id, accepted);
+
+    // 6. 返回判题结果
+    resp.set_content(res, "application/json;charset=utf-8");
+}
+
+void GetOneQuestion(const Request& req,Response resp)
+{
+    std::string res;
+    std::string number = req.matches[1];
+    ctl.OneQuestion(res,number);
+    resp.set_content(res,"text/html;charset=utf-8");
+    resp.status = 200;
+}
+
+void GetAllQuestions(const Request& req,Response resp)
+{
+    std::string res;
+    ctl.AllQuestions(res);
+    //res中为相应的html内容
+    resp.set_content(res,"text/html;charset=utf-8");
+    resp.status = 200;
+}
+
+
 int main(int argc,char* argv[])
 {
     EnableConsoleLogStrategy();
@@ -256,51 +333,20 @@ int main(int argc,char* argv[])
     // ========== 用户管理相关路由 ==========
     svr.Post("/register", HandleRegister);        // 用户注册
     svr.Post("/login", HandleLogin);              // 用户登录
-    svr.Post("/logout", HandleLogout);            // 用户登出
-    svr.Post("/test_logout", HandleLogout);            // 用户登出
+    svr.Delete("/logout", HandleLogout);            // 用户登出:使用
 
     svr.Get(R"(/user/(\d+))", HandleGetUserInfo); // 获取用户信息
     svr.Get("/ranking", HandleGetRanking);        // 获取排行榜
     
-    //用户请求服务的路由功能:用户的请求不同，返回不同的内容
-    
-    // //用户获取首页:这个本身是静态资源,可以通过set_base_dir代替
-    // svr.Get("/",[](const Request &req,Response &resp){
-    // std::string res;
-    // ctl.HomePage(res);
-    // //res中为相应的html内容
-    // resp.set_content(res,"text/html;charset=utf-8");
-    // });
-    
     //用户获取题目列表
-    svr.Get("/all_questions",[](const Request &req,Response &resp){
-        std::string res;
-        ctl.AllQuestions(res);
-        //res中为相应的html内容
-        resp.set_content(res,"text/html;charset=utf-8");
-        resp.status = 200;
-    });
+    svr.Get("/all_questions",GetAllQuestions);
 
     //用户获取特定题目
     // /question/100--正则匹配
     // R"()" 原生字符串
-    svr.Get(R"(/question/(\d+))",[](const Request &req,Response &resp){
-        std::string res;
-        std::string number = req.matches[1];
-        ctl.OneQuestion(res,number);
-        resp.set_content(res,"text/html;charset=utf-8");
-        resp.status = 200;
-    });
+    svr.Get(R"(/question/(\d+))",GetOneQuestion);
 
-    //用户提交代码，使用我们的判题功能(1. 每道题的测试用例 2. compile_and_run)
-    svr.Post(R"(/judge/(\d+))",[](const Request &req,Response &resp){
-
-        std::string number = req.matches[1];
-        std::string res;
-        ctl.Judge(number,req.body,res);
-        resp.set_content(res,"application/json;charset=utf-8");
-        resp.status = 201;
-    });
+    svr.Post(R"(/judge/(\d+))", HandleJudge);
     svr.listen("0.0.0.0",std::stoi(argv[1]));
     return 0;
 }

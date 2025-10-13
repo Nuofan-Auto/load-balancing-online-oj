@@ -161,13 +161,17 @@ namespace ns_util
     class JudgeUtil
     {
     public:
-        static std::string Judge(std::string& output,std::string IO_Output)
+        static std::string Judge(std::string& output,std::string IO_Output,int& flag)
         {
             //如何进行比对
             std::string right_answer = FileUtil::ReadFile(IO_Output);
             std::string ret = "测试用例未全部通过";
+            flag = 0;
             if(output == right_answer)
+            {
                 ret = "测试用例全部通过";
+                flag = 1;
+            }
             return ret;
         }
     };

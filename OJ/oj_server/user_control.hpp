@@ -117,7 +117,7 @@ namespace ns_user_control
             std::lock_guard<std::mutex> lock(token_mutex_);
 
             // 如果用户已经登录，先删除旧token
-            // 此处的处理逻辑是允许重复登陆行为
+            // 删除旧token,本质就是不允许同时存在多个登陆
             if (user_tokens_.count(user->user_id))
             {
                 std::string old_token = user_tokens_[user->user_id];
@@ -127,7 +127,11 @@ namespace ns_user_control
             // 生成新token
             // 存储好user_id->token,token->user_id的映射关系
             // 理论上存在token重复的概率,但非常小,但仍需处理(待处理)
+            
             *token = GenerateToken();
+            while(token_map_.count(*token))
+                *token = GenerateToken();
+            //此时,一定是不重复的token
             token_map_[*token] = user->user_id;
             user_tokens_[user->user_id] = *token;
 
