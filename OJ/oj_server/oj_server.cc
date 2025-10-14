@@ -88,7 +88,6 @@ void HandleLogin(const Request &req, Response &resp)
         resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
         return;
     }
-    // LOG(LogLevel::DEBUG) << "用户进入登陆逻辑";
     std::string username = req_json["username"].asString();
     std::string password = req_json["password"].asString();
 
