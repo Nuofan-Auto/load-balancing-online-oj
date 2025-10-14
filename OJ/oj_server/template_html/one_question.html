@@ -218,26 +218,38 @@
                 
                 //首先拿到结果的状态码和结果描述：这两个数据任何情况都存在
                 var status = data.status;//状态码不需要返回给用户
-                var desc = data.desc;
                 
-                var desc_lable = $("<pre>",{
-                    text : desc
-                });
-                desc_lable.appendTo(result_div);//添加到result结果中
-                if(status == 0)
+                //未登录或token无效
+                if(status == 100)
                 {
-                    //stdout,stderr只要在编译运行一切正常时才有
-                    //编译运行一切正常，结果通过与否看测试用例通过情况,并将相应结果显示用户
-                    var stdout = data.stdout;
-                    var stderr = data.stderr;
-                    var stdout_lable = $("<pre>",{
-                       text : stdout 
+                    var msg = data.msg;
+                    var msg_lable = $("<pre>",{
+                        text : msg
                     });
-                    var stderr_lable = $("<pre>",{
-                       text : stderr
+                    msg_lable.appendTo(result_div);
+                }
+                else
+                {
+                    var desc = data.desc;
+                    var desc_lable = $("<pre>",{
+                        text : desc
                     });
-                    stdout_lable.appendTo(result_div);//添加到result结果中
-                    stderr_lable.appendTo(result_div);//添加到result结果中
+                    desc_lable.appendTo(result_div);//添加到result结果中
+                    if(status == 0)
+                    {
+                        //stdout,stderr只要在编译运行一切正常时才有
+                        //编译运行一切正常，结果通过与否看测试用例通过情况,并将相应结果显示用户
+                        var stdout = data.stdout;
+                        var stderr = data.stderr;
+                        var stdout_lable = $("<pre>",{
+                        text : stdout 
+                        });
+                        var stderr_lable = $("<pre>",{
+                        text : stderr
+                        });
+                        stdout_lable.appendTo(result_div);//添加到result结果中
+                        stderr_lable.appendTo(result_div);//添加到result结果中
+                    }
                 }
             }
         }

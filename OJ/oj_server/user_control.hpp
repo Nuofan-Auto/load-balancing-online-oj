@@ -55,6 +55,17 @@ namespace ns_user_control
             LOG(LogLevel::INFO)<< "UserControl initialized";
         }
 
+        bool MapTokenToId(const std::string& token,int& user_id)
+        {
+            if(token_map_.count(token))
+            {
+                user_id = token_map_[token];
+                return true;
+            }
+            else
+                return false;
+        }
+
         // 用户注册接口
         // 返回值：true-注册成功 false-注册失败
         // error_msg：失败时包含错误信息
@@ -141,7 +152,7 @@ namespace ns_user_control
 
         // 验证Token - 用于每次请求时验证用户身份
         // 返回值：true-token有效 false-token无效或过期
-        bool ValidateToken(const std::string &token, User *user)
+        bool ValidateToken(const std::string &token)
         {
             std::lock_guard<std::mutex> lock(token_mutex_);
 
@@ -153,14 +164,14 @@ namespace ns_user_control
                 return false;
             }
 
-            int user_id = it->second;
+            // int user_id = it->second;
 
-            // 获取用户信息
-            if (!user_model_.GetUserById(user_id, user))
-            {
-                LOG(LogLevel::ERROR) << "User not found for token: " << token;
-                return false;
-            }
+            // // 获取用户信息
+            // if (!user_model_.GetUserById(user_id, user))
+            // {
+            //     LOG(LogLevel::ERROR) << "User not found for token: " << token;
+            //     return false;
+            // }
 
             return true;
         }

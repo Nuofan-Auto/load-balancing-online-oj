@@ -161,6 +161,7 @@ void HandleLogout(const Request &req, Response &resp)
 // 返回: {"status":0, "user":{...}} 或 {"status":-1, "msg":"错误信息"}
 void HandleGetUserInfo(const Request &req, Response &resp)
 {
+    LOG(LogLevel::DEBUG) << "进入获取用户信息逻辑";
     // 验证token
     std::string auth_header = req.get_header_value("Authorization");
     Json::Value resp_json;
@@ -174,8 +175,7 @@ void HandleGetUserInfo(const Request &req, Response &resp)
     }
 
     std::string token = auth_header.substr(7);
-    User current_user;//当前进行访问操作的用户
-    if (!user_ctrl.ValidateToken(token, &current_user))
+    if (!user_ctrl.ValidateToken(token))
     {
         resp_json["status"] = -1;
         resp_json["msg"] = "token无效";
@@ -183,10 +183,13 @@ void HandleGetUserInfo(const Request &req, Response &resp)
         return;
     }
 
-    // 获取要查询的user_id
-    int user_id = atoi(req.matches[1].str().c_str());
-    User user;//实际要访问的用户
+    LOG(LogLevel::DEBUG) << "成功通过登陆检测和token检测逻辑";
 
+    // 获取要查询的user_id:由前端返回,正则匹配
+    int user_id = atoi(req.matches[1].str().c_str());
+    User user;
+
+    //这里实际上并没有直接将用户信息填入html中,而是返回用户信息,将具体的填写工作,交给前端完成
     if (user_ctrl.GetUserProfile(user_id, &user))
     {
         resp_json["status"] = 0;
@@ -199,6 +202,63 @@ void HandleGetUserInfo(const Request &req, Response &resp)
     }
     else
     {
+        resp_json["status"] = -1;
+        resp_json["msg"] = "用户不存在";
+    }
+
+    resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
+}
+
+// 通过前端返回的用户id来确定是哪个用户:其实使用token也是可以的,因为token可以找到id
+void HandleGetUserSubmissoion(const Request& req,Response &resp)
+{
+    LOG(LogLevel::DEBUG) << "进入获取用户提交记录逻辑";
+    // 验证token
+    std::string auth_header = req.get_header_value("Authorization");
+    Json::Value resp_json;
+
+    if (auth_header.empty() || auth_header.find("Bearer ") != 0)//这里感觉有点奇怪
+    {
+        resp_json["status"] = -1;
+        resp_json["msg"] = "未登录";
+        LOG(LogLevel::DEBUG) << "未登录";
+        resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
+        return;
+    }
+
+    std::string token = auth_header.substr(7);
+    User current_user;//当前进行访问操作的用户
+    if (!user_ctrl.ValidateToken(token))
+    {
+        resp_json["status"] = -1;
+        resp_json["msg"] = "token无效";
+        LOG(LogLevel::DEBUG) << "token无效";
+        resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
+        return;
+    }   
+
+    // 获取要查询的user_id:通过正则表达式进行匹配
+    int user_id = atoi(req.matches[1].str().c_str());
+    std::vector<Submission> submissions;
+    //这里实际上并没有直接将用户信息填入html中,而是返回用户信息,将具体的填写工作,交给前端完成
+
+    //多个submission,每个submission中有多个信息,使用Json数组,使前端进行列表显示
+    if (user_ctrl.GetUserSubmissions(user_id, submissions))
+    {
+        resp_json["status"] = 0;
+        for(int i = 0;i < submissions.size();i++)
+        {
+            Json::Value submission_json;
+            submission_json["submission_id"] = submissions[i].submission_id;
+            submission_json["question_number"] = submissions[i].question_number;
+            submission_json["status"] = submissions[i].status;
+            submission_json["submit_time"] = submissions[i].submit_time;
+            resp_json["submissions"].append(submission_json);//不要漏掉这里的中括号
+        }
+    }
+    else
+    {
+        LOG(LogLevel::DEBUG) << "用户不存在";
         resp_json["status"] = -1;
         resp_json["msg"] = "用户不存在";
     }
@@ -257,23 +317,31 @@ void HandleJudge(const Request &req, Response &resp)
     {
         LOG(LogLevel::DEBUG) << "未登录,请先登陆";
 
-        resp_json["status"] = -1;
+        resp_json["status"] = 100;
         resp_json["msg"] = "未登录，请先登录";
         resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
         return;
     }
 
     std::string token = auth_header.substr(7);
-    User user;
-    if (!user_ctrl.ValidateToken(token, &user))
+    if (!user_ctrl.ValidateToken(token))
     {
         LOG(LogLevel::DEBUG) << "token无效";
 
-        resp_json["status"] = -1;
+        resp_json["status"] = 100;
         resp_json["msg"] = "token无效,请重新登录";
         resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
         return;
     }
+    int user_id;
+    if(!user_ctrl.MapTokenToId(token,user_id))
+    {
+        resp_json["status"] = 100;
+        resp_json["msg"] = "用户不存在";
+        resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
+        return;
+    }
+
 
     //2.获取题目编号
     std::string number = req.matches[1];
@@ -290,13 +358,13 @@ void HandleJudge(const Request &req, Response &resp)
     reader.parse(res, result);
 
     //这里还需要对判题结果进行额外判断(待完善)
-    int status = result["res"].asInt(); // 假设0表示AC
+    int status = result["res"].asInt(); // 0表示未通过(原因可能存在多种),1表示AC
     bool accepted = (status == 1);
     LOG(LogLevel::DEBUG) << "测试中,status的值为:" << status;
 
     // 5. 记录提交并更新统计
-    user_ctrl.RecordSubmission(user.user_id, number, status);
-    user_ctrl.UpdateUserStats(user.user_id, accepted);
+    user_ctrl.RecordSubmission(user_id, number, status);
+    user_ctrl.UpdateUserStats(user_id, accepted);
 
     // 6. 返回判题结果
     resp.set_content(res, "application/json;charset=utf-8");
@@ -347,6 +415,7 @@ int main(int argc,char* argv[])
     svr.Delete("/logout", HandleLogout);            // 用户登出:使用
 
     svr.Get(R"(/user/(\d+))", HandleGetUserInfo); // 获取用户信息
+    svr.Get(R"(/submissions/(\d+))", HandleGetUserSubmissoion); // 获取用户信息
     svr.Get("/ranking", HandleGetRanking);        // 获取排行榜
     
     //用户获取题目列表

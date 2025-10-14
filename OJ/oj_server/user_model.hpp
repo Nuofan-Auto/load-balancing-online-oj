@@ -29,7 +29,7 @@ namespace ns_user_model
         int submission_id;
         int user_id;
         std::string question_number;
-        int status;                 // 0-待判题 1-AC 2-编译错误 3-运行错误等
+        int status;                 //0表示未通过,1表示AC
         std::string submit_time;
     };
 
@@ -345,7 +345,7 @@ namespace ns_user_model
             snprintf(sql, sizeof(sql),
                      "INSERT INTO submissions (user_id, question_number, status, submit_time) "
                      "VALUES (%d, '%s', %d, NOW())",
-                     user_id, question_number.c_str(), status);//此处是否是submission_id自动增长
+                     user_id, question_number.c_str(), status);//此处是submission_id自动增长
 
             return mysql_query(mysql_, sql) == 0;
         }

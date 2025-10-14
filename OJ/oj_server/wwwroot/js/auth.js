@@ -56,7 +56,15 @@ function showMessage(elementId, message, type) {
 // 登出功能
 async function logout() {
     const token = getToken();
-    if (!token) return;
+    if (!token)
+    {
+        alert('您尚未登录,无需登出');
+        // setTimeout(() => {
+        // window.location.href = '/login.html';
+        // }, 1500);
+        window.location.href = '/login.html';//跳转到登陆界面
+        return;
+    }
     
     try {
         // 调用后端登出接口
@@ -67,6 +75,8 @@ async function logout() {
     } catch (error) {
         console.error('Logout error:', error);
     } finally {
+        // 实际就算有token,也可能会面临token失效
+        // 登出可能失败,可能成功
         // 无论成功失败都清除本地认证信息
         clearAuth();
         window.location.href = '/login.html';

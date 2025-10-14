@@ -47,9 +47,14 @@
         .container .navbar a:hover {
             background-color: green;
         }
+        
+        .container .navbar .login {
+            float: right;
+        }
         .container .navbar .logout {
             float: right;
         }
+
 
         .container .content {
             /* 设置标签的宽度 */
@@ -83,11 +88,12 @@
             <a href="/">首页</a>
             <a href="/all_questions">题库</a>
             <a href="/ranking.html">排行榜</a>
-            <a href="/login.html">登陆</a>
+            <a class="logout" href="javascript:void(0)" onclick="logout()">登出</a>
+            <a class="login" href="/login.html">登陆</a>
             <!-- <a class="login" href="/user.html" id="navUserId">我的主页</a>         -->
-            <a href="/login.html">我的主页</a>
+            <a class="homepage" href="/user.html">我的主页</a>
             <!-- <a onclick="logout()">登出</a>  -->
-             <a class="logout" href="javascript:void(0)" onclick="logout()">登出</a>
+
 
 
         </div>
