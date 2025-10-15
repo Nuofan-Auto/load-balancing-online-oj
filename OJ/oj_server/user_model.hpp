@@ -6,19 +6,20 @@
 #include <openssl/sha.h>
 #include <sstream>
 #include <iomanip>
+#include <mutex>
 
 namespace ns_user_model
 {
     // 用户数据结构
     struct User
     {
-        int user_id;                //用户id,唯一标识用户
+        int user_id; // 用户id,唯一标识用户
         std::string username;
         std::string password_hash;
         std::string email;
-        std::string role;           // "user" 或 "admin"
-        int total_submit;           // 总提交次数
-        int accepted_count;         // AC次数
+        std::string role;   // "user" 或 "admin"
+        int total_submit;   // 总提交次数
+        int accepted_count; // AC次数
         time_t create_time;
         time_t last_login;
     };
@@ -29,64 +30,90 @@ namespace ns_user_model
         int submission_id;
         int user_id;
         std::string question_number;
-        int status;                 //0表示未通过,1表示AC
+        int status; // 0表示未通过,1表示AC
         std::string submit_time;
     };
 
-    //最基本的用户注册和登陆验证功能
-    //额外附加的:用户提交数,通过数——均在用户表中,可以以此排序
-    //用户表外的submission表,额外记录用户的提交记录
+    // 最基本的用户注册和登陆验证功能
+    // 额外附加的:用户提交数,通过数——均在用户表中,可以以此排序
+    // 用户表外的submission表,额外记录用户的提交记录
     class UserModel
     {
     private:
-        MYSQL *mysql_;
-
+        // thread_local static MYSQL *mysql_;//非submissions的mysql连接
+        // thread_local static MYSQL *mysql_submissions_;//submissions的mysql连接
         // SHA256密码哈希 - 简单安全的密码加密
         std::string HashPassword(const std::string &password)
         {
-            unsigned char hash[SHA256_DIGEST_LENGTH];//用来存储密码哈希之后的32字节结果
-            SHA256((unsigned char *)password.c_str(), password.size(), hash);//进行SHA256哈希加密
+            unsigned char hash[SHA256_DIGEST_LENGTH];                         // 用来存储密码哈希之后的32字节结果
+            SHA256((unsigned char *)password.c_str(), password.size(), hash); // 进行SHA256哈希加密
 
             // 转换为16进制字符串
             std::stringstream ss;
             for (int i = 0; i < SHA256_DIGEST_LENGTH; i++)
             {
-                //将32字节中每一个字节转换为两个16进制数,默认右对齐,不足补0--->64位16进制的哈希结果存储到ss中
+                // 将32字节中每一个字节转换为两个16进制数,默认右对齐,不足补0--->64位16进制的哈希结果存储到ss中
                 ss << std::hex << std::setw(2) << std::setfill('0') << (int)hash[i];
             }
             return ss.str();
         }
-
-    public:
-        UserModel(const std::string &host, const std::string &user,
-                  const std::string &passwd, const std::string &db, int port = 3306)
+        MYSQL *InitConnection()
         {
             // 初始化MySQL连接
-            mysql_ = mysql_init(nullptr);
+            MYSQL *mysql_ = mysql_init(nullptr);
             if (mysql_ == nullptr)
             {
-                return;
+                return mysql_;
             }
 
             // 连接数据库
-            if (mysql_real_connect(mysql_, host.c_str(), user.c_str(),
-                                   passwd.c_str(), db.c_str(), port, nullptr, 0) == nullptr)
+            if (mysql_real_connect(mysql_, host_.c_str(), user_.c_str(),
+                                   passwd_.c_str(), db_.c_str(), port_, nullptr, 0) == nullptr)
             {
                 mysql_close(mysql_);
                 mysql_ = nullptr;
+                return mysql_;
             }
 
             // 设置字符集为UTF8
             mysql_set_character_set(mysql_, "utf8mb4");
+            return mysql_;
+        }
+    const std::string host_ = "127.0.0.1";
+    const std::string user_ = "oj_client";
+    const std::string passwd_ = "Wunuofan123@%";
+    const std::string db_ = "oj";
+    const int port_ = 3306;
+
+    public:
+        UserModel()
+        {
+            // // 初始化MySQL连接
+            // mysql_ = mysql_init(nullptr);
+            // if (mysql_ == nullptr)
+            // {
+            //     return;
+            // }
+
+            // // 连接数据库
+            // if (mysql_real_connect(mysql_, host.c_str(), user.c_str(),
+            //                        passwd.c_str(), db.c_str(), port, nullptr, 0) == nullptr)
+            // {
+            //     mysql_close(mysql_);
+            //     mysql_ = nullptr;
+            // }
+
+            // // 设置字符集为UTF8
+            // mysql_set_character_set(mysql_, "utf8mb4");
         }
 
-        //释放MYSQL*类型成员
+        // 释放MYSQL*类型成员
         ~UserModel()
         {
-            if (mysql_)
-            {
-                mysql_close(mysql_);
-            }
+            // if (mysql_)
+            // {
+            //     mysql_close(mysql_);
+            // }
         }
 
         // 用户注册 - 插入新用户
@@ -95,6 +122,7 @@ namespace ns_user_model
                           const std::string &password,
                           const std::string &email)
         {
+            MYSQL *mysql_ = InitConnection();
             if (!mysql_)
                 return false;
 
@@ -111,9 +139,10 @@ namespace ns_user_model
             // 执行SQL - 如果用户名重复，会返回失败
             if (mysql_query(mysql_, sql) != 0)
             {
+                mysql_close(mysql_);
                 return false; // 插入失败，可能是用户名重复
             }
-
+            mysql_close(mysql_);
             return true;
         }
 
@@ -123,6 +152,7 @@ namespace ns_user_model
                         const std::string &password,
                         User *user)
         {
+            MYSQL *mysql_ = InitConnection();
             if (!mysql_)
                 return false;
 
@@ -140,6 +170,7 @@ namespace ns_user_model
             // 执行查询
             if (mysql_query(mysql_, sql) != 0)
             {
+                mysql_close(mysql_);
                 return false;
             }
 
@@ -147,6 +178,7 @@ namespace ns_user_model
             MYSQL_RES *result = mysql_store_result(mysql_);
             if (result == nullptr)
             {
+                mysql_close(mysql_);
                 return false;
             }
 
@@ -155,6 +187,7 @@ namespace ns_user_model
             if (row == nullptr)
             {
                 mysql_free_result(result);
+                mysql_close(mysql_);
                 return false; // 用户名或密码错误
             }
 
@@ -175,31 +208,32 @@ namespace ns_user_model
                      "UPDATE users SET last_login=NOW() WHERE user_id=%d",
                      user->user_id);
             mysql_query(mysql_, sql);
-
+            mysql_close(mysql_);
             return true;
         }
 
         // 根据用户ID获取用户信息
         bool GetUserById(int user_id, User *user)
         {
+            MYSQL *mysql_ = InitConnection();
             if (!mysql_)
                 return false;
-
             char sql[1024];
             snprintf(sql, sizeof(sql),
                      "SELECT user_id, username, email, role, total_submit, "
                      "accepted_count, UNIX_TIMESTAMP(create_time), UNIX_TIMESTAMP(last_login) "
                      "FROM users WHERE user_id=%d",
                      user_id);
-
             if (mysql_query(mysql_, sql) != 0)
             {
+                mysql_close(mysql_);
                 return false;
             }
 
             MYSQL_RES *result = mysql_store_result(mysql_);
             if (result == nullptr)
             {
+                mysql_close(mysql_);
                 return false;
             }
 
@@ -209,10 +243,12 @@ namespace ns_user_model
             if (row == nullptr)
             {
                 mysql_free_result(result);
+                mysql_close(mysql_);
+
                 return false;
             }
 
-            //struct user和数据表中的顺序相照应
+            // struct user和数据表中的顺序相照应
             user->user_id = atoi(row[0]);
             user->username = row[1];
             user->email = row[2] ? row[2] : "";
@@ -223,6 +259,8 @@ namespace ns_user_model
             user->last_login = row[7] ? atol(row[7]) : 0;
 
             mysql_free_result(result);
+            mysql_close(mysql_);
+
             return true;
         }
 
@@ -230,6 +268,7 @@ namespace ns_user_model
         // accepted: true表示AC，false表示未AC
         bool UpdateUserStats(int user_id, bool accepted)
         {
+            MYSQL *mysql_ = InitConnection();
             if (!mysql_)
                 return false;
 
@@ -250,7 +289,9 @@ namespace ns_user_model
                          user_id);
             }
 
-            return mysql_query(mysql_, sql) == 0;
+            bool ret = mysql_query(mysql_, sql) == 0;
+            mysql_close(mysql_);
+            return ret;
         }
 
         // 获取排行榜 - 按AC数降序，AC数相同按提交数升序
@@ -258,6 +299,7 @@ namespace ns_user_model
         // 获取到的排序好的user结果,通过输出型参数ranking带出
         bool GetRanking(std::vector<User> &ranking, int limit = 100)
         {
+            MYSQL *mysql_ = InitConnection();
             if (!mysql_)
                 return false;
 
@@ -269,12 +311,15 @@ namespace ns_user_model
 
             if (mysql_query(mysql_, sql) != 0)
             {
+                mysql_close(mysql_);
                 return false;
             }
 
             MYSQL_RES *result = mysql_store_result(mysql_);
             if (result == nullptr)
             {
+                mysql_close(mysql_);
+
                 return false;
             }
 
@@ -293,12 +338,16 @@ namespace ns_user_model
             }
 
             mysql_free_result(result);
+            mysql_close(mysql_);
+
             return true;
         }
 
         // 获取用户的提交历史:近50条
         bool GetUserSubmissions(int user_id, std::vector<Submission> &submissions)
         {
+            MYSQL *mysql_ = InitConnection();
+
             if (!mysql_)
                 return false;
 
@@ -307,15 +356,17 @@ namespace ns_user_model
                      "SELECT submission_id, user_id, question_number, status, submit_time "
                      "FROM submissions WHERE user_id=%d ORDER BY submit_time DESC LIMIT 50",
                      user_id);
-
             if (mysql_query(mysql_, sql) != 0)
             {
+                mysql_close(mysql_);
                 return false;
             }
 
             MYSQL_RES *result = mysql_store_result(mysql_);
             if (result == nullptr)
             {
+                mysql_close(mysql_);
+
                 return false;
             }
 
@@ -332,12 +383,16 @@ namespace ns_user_model
             }
 
             mysql_free_result(result);
+            mysql_close(mysql_);
+
             return true;
         }
 
         // 记录用户提交 - 在判题时调用
         bool RecordSubmission(int user_id, const std::string &question_number, int status)
         {
+            MYSQL *mysql_ = InitConnection();
+
             if (!mysql_)
                 return false;
 
@@ -345,9 +400,10 @@ namespace ns_user_model
             snprintf(sql, sizeof(sql),
                      "INSERT INTO submissions (user_id, question_number, status, submit_time) "
                      "VALUES (%d, '%s', %d, NOW())",
-                     user_id, question_number.c_str(), status);//此处是submission_id自动增长
-
-            return mysql_query(mysql_, sql) == 0;
+                     user_id, question_number.c_str(), status); // 此处是submission_id自动增长
+            bool ret = mysql_query(mysql_, sql) == 0;
+            mysql_close(mysql_);
+            return ret;
         }
     };
 }

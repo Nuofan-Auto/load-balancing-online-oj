@@ -7,56 +7,6 @@
     <link rel="stylesheet" href="/css/user.css">
 </head>
 
-<!-- <head>
-    <meta charset="UTF-8">
-    <style>
-        .submission-history {
-            margin: 20px;
-        }
-        
-        .submission-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        
-        .submission-table th,
-        .submission-table td {
-            border: 1px solid #ddd;
-            padding: 12px;
-            text-align: left;
-        }
-        
-        .submission-table th {
-            background-color: #f2f2f2;
-            font-weight: bold;
-        }
-        
-        .submission-table tr:hover {
-            background-color: #f5f5f5;
-        }
-        
-        .status accepted {
-            color: green;
-            font-weight: bold;
-        }
-        
-        .status wrong {
-            color: red;
-        }
-        
-        .status not accepted{
-            color: orange;
-        }
-        
-        .loading {
-            text-align: center;
-            padding: 20px;
-            color: #666;
-        }
-    </style>
-</head> -->
-
 <body>
     <!-- 导航栏 -->
     <nav class="navbar">
@@ -149,15 +99,6 @@
                 alert('网络错误，请刷新重试');
             }
         }
-
-        // // 加载提交历史（简化版本，实际可以更详细）
-        // async function loadSubmissionHistory() {
-        //     // 这里可以扩展：调用后端API获取用户的提交历史
-        //     // 暂时显示提示信息
-        //     document.getElementById('submissionHistory').innerHTML = 
-        //         '<p>提交历史功能开发中，敬请期待...</p>';
-        // }
-
 
         // 加载提交历史记录
         async function loadSubmissionHistory() {

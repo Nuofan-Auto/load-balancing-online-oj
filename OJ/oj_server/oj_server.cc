@@ -182,15 +182,18 @@ void HandleGetUserInfo(const Request &req, Response &resp)
         return;
     }
 
-    LOG(LogLevel::DEBUG) << "成功通过登陆检测和token检测逻辑";
+    LOG(LogLevel::DEBUG) << "user中成功通过登陆检测和token检测逻辑";
 
     // 获取要查询的user_id:由前端返回,正则匹配
     int user_id = atoi(req.matches[1].str().c_str());
+    LOG(LogLevel::DEBUG) << "user中成功获取user_id";
     User user;
+    LOG(LogLevel::DEBUG) << "user中成功创建user";
 
     //这里实际上并没有直接将用户信息填入html中,而是返回用户信息,将具体的填写工作,交给前端完成
     if (user_ctrl.GetUserProfile(user_id, &user))
     {
+        LOG(LogLevel::DEBUG) << "user中成功获取到用户个人信息";
         resp_json["status"] = 0;
         resp_json["user"]["user_id"] = user.user_id;
         resp_json["user"]["username"] = user.username;
@@ -198,6 +201,8 @@ void HandleGetUserInfo(const Request &req, Response &resp)
         resp_json["user"]["total_submit"] = user.total_submit;
         resp_json["user"]["accepted_count"] = user.accepted_count;
         resp_json["user"]["create_time"] = (Json::Int64)user.create_time;
+        LOG(LogLevel::DEBUG) << "user中成功设置所有resp_json的信息";
+        
     }
     else
     {
@@ -206,9 +211,11 @@ void HandleGetUserInfo(const Request &req, Response &resp)
     }
 
     resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
+    LOG(LogLevel::DEBUG) << "user中成功完成整个过程";
 }
 
 // 通过前端返回的用户id来确定是哪个用户:其实使用token也是可以的,因为token可以找到id
+// 在这个逻辑中,存在问题
 void HandleGetUserSubmissoion(const Request& req,Response &resp)
 {
     LOG(LogLevel::DEBUG) << "进入获取用户提交记录逻辑";
@@ -236,15 +243,20 @@ void HandleGetUserSubmissoion(const Request& req,Response &resp)
         return;
     }   
 
+    LOG(LogLevel::DEBUG) << "成功经过非法的逻辑判断";
+    
     // 获取要查询的user_id:通过正则表达式进行匹配
     int user_id = atoi(req.matches[1].str().c_str());
+    LOG(LogLevel::DEBUG) << "成功获取到user_id";
     std::vector<Submission> submissions;
+    LOG(LogLevel::DEBUG) << "成功创建submissions数组";
     //这里实际上并没有直接将用户信息填入html中,而是返回用户信息,将具体的填写工作,交给前端完成
-
     //多个submission,每个submission中有多个信息,使用Json数组,使前端进行列表显示
     if (user_ctrl.GetUserSubmissions(user_id, submissions))
     {
+        LOG(LogLevel::DEBUG) << "成功执行完毕GetSubmission的逻辑";
         resp_json["status"] = 0;
+        LOG(LogLevel::DEBUG) << "成功设置resp_json的status";
         for(int i = 0;i < submissions.size();i++)
         {
             Json::Value submission_json;
@@ -254,6 +266,7 @@ void HandleGetUserSubmissoion(const Request& req,Response &resp)
             submission_json["submit_time"] = submissions[i].submit_time;
             resp_json["submissions"].append(submission_json);//不要漏掉这里的中括号
         }
+        LOG(LogLevel::DEBUG) << "成功完成整个循环逻辑";
     }
     else
     {
@@ -263,6 +276,7 @@ void HandleGetUserSubmissoion(const Request& req,Response &resp)
     }
 
     resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
+    LOG(LogLevel::DEBUG) << "成功设置http response的返回内容";
 }
 
 // 获取排行榜路由: GET /ranking?limit=100

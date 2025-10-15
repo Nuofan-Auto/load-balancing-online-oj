@@ -45,18 +45,14 @@ namespace ns_user_control
         }
 
     public:
-        UserControl(const std::string &host = "127.0.0.1",
-                    const std::string &user = "oj_client",
-                    const std::string &passwd = "Wunuofan123@%",
-                    const std::string &db = "oj",
-                    int port = 3306)
-            : user_model_(host, user, passwd, db, port)
+        UserControl()
         {
             LOG(LogLevel::INFO)<< "UserControl initialized";
         }
 
         bool MapTokenToId(const std::string& token,int& user_id)
         {
+            std::lock_guard<std::mutex> lock(token_mutex_);//需要加锁
             if(token_map_.count(token))
             {
                 user_id = token_map_[token];
