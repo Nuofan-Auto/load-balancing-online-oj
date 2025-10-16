@@ -1,4 +1,4 @@
-oj_server:oj_server.cc
+oj_server:src/oj_server.cc
 	g++ -o $@ $^ -std=c++17 -lctemplate -lpthread -ljsoncpp -lmysqlclient -lssl -lcrypto
 .PHONY:clean
 clean:

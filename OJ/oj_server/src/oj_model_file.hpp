@@ -10,8 +10,8 @@
 #include <cassert>
 #include <fstream>
 #include <cstdlib>
-#include "../comm/log.hpp"
-#include "../comm/util.hpp"
+#include "../../comm/log.hpp"
+#include "../../comm/util.hpp"
 
 namespace ns_model
 {

@@ -31,3 +31,8 @@ temp/
 
 # vscode relevant
 .vscode/*
+
+# nxp eslint relevant
+*.json
+*.mjs
+node_modules/

@@ -11,8 +11,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <cstdlib>
-#include "../comm/log.hpp"
-#include "../comm/util.hpp"
+#include "../../comm/log.hpp"
+#include "../../comm/util.hpp"
 #include <mysql/mysql.h>
 
 namespace ns_model

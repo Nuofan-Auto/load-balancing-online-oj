@@ -194,7 +194,6 @@ namespace ns_compile_run
                 //程序成功运行完,错误输出为空,说明一定是答案正确
                 if(mode != "IO" && out_value["stderr"].asString().empty())
                     out_value["res"] = 1;
-                // LOG(LogLevel::DEBUG) << "最终得到的是否AC结果为:" << out_value["res"].asInt();
             }
             
             //进行序列化
