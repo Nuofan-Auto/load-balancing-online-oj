@@ -98,7 +98,7 @@ namespace ns_log
     {
     public:
         FileLogStrategy(const std::string &dir = logdefaultdir,
-                        const std::string filename = logfilename)
+                        const std::string &filename = logfilename)
             : _dir_path_name(dir), _filename(filename)
         {
             LockGuard lockguard(&_lock);
