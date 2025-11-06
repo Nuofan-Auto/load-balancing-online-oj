@@ -110,7 +110,7 @@ namespace ns_sandbox
         if (child_pid == 0)
         {
             // 第一部分：过滤设置部分
-            // 1. 设置一个 seccomp 过滤器，它会追踪 execve 并允许其他系统调用
+            // 1. 设置一个 seccomp 过滤器,本质都是seccomp事件
             scmp_filter_ctx ctx = seccomp_init(SCMP_ACT_ALLOW); // 默认允许所有
             if (!ctx)
                 Die("seccomp_init failed");
@@ -162,14 +162,18 @@ namespace ns_sandbox
                     Die("seccomp_rule_add execve failed");
             }
 
-            // 3. 允许父进程(Tracer)来追踪自己
+            //当然其它一些无需判断的系统调用直接使用SCMP_ACT_KILL即可
+            //常用选项:SCMP_ACT_ALLOW,SCMP_ACT_KILL,SCMP_ACT_TRACE,SCMP_ACT_TRAP,SCMP_ACT_ERRNO(errno)等等
+
+            // 3. 允许父进程(Tracer)来追踪自己:非常重要,没有这个,整个ptrace逻辑都无效
+            // 可以子进程主动允许父进程TRACEME,也可以父进程主动追踪子进程
             ptrace(PTRACE_TRACEME, 0, NULL, NULL);
            
             // 4. 重定向标准输入输出
             dup2(infd, 0);
             dup2(outfd, 1);
             dup2(errfd, 2);
-            close(infd);
+            close(infd);//占了两个位置,需要释放一个
             close(outfd);
             close(errfd);
             SetProcessLimit(cpu_limit, mem_limit);
@@ -199,7 +203,8 @@ namespace ns_sandbox
         waitpid(child_pid, &status, 0);
         if ((status & 0x7f) == SIGKILL)
             return status;
-        // 设置 PTRACE 选项，使其能清晰地报告 seccomp 事件
+            
+        // 设置 PTRACE 选项，使得父进程能够真正追踪子进程的seccomp事件
         if (ptrace(PTRACE_SETOPTIONS, child_pid, 0, PTRACE_O_TRACESECCOMP) < 0)
             Die("ptrace failed");
 
@@ -252,7 +257,7 @@ namespace ns_sandbox
                     break;
                 }
             }
-            // 确认是接收到信号停止的
+            // 确认是接收到信号停止的:ptrace捕捉其它信号的
             else if (WIFSTOPPED(status))
             {
                 int sig = WSTOPSIG(status);
@@ -262,7 +267,7 @@ namespace ns_sandbox
                 if (sig != SIGTRAP)
                 {
                     ptrace(PTRACE_CONT, child_pid, NULL, sig);
-                    break;
+                    continue;//当然这里也可以continue,break就是走最后的waitpid逻辑
                 }
             }
             // 让子进程继续运行
