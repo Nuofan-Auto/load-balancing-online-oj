@@ -74,7 +74,7 @@ namespace ns_compile_run
          * status:
          * > 0,运行时出错，可执行程序被信号异常终止
          * ==0，正常运行完毕
-         * < 0:-1表示用户代码为空；-2表示未知错误(本质是内部逻辑错误，但不想保留给外部)；-3表示编译错误,要求返回具体错误信息
+         * < 0:-1表示用户代码为空；-2表示未知错误(本质是内部逻辑错误，但不想暴露给外部)；-3表示编译错误,要求返回具体错误信息
          **************************/
         static std::string StatusToDesc(int status,const std::string &file_name)
         {
@@ -164,7 +164,7 @@ namespace ns_compile_run
                 status = -3;
                 goto END;
             }
-
+            
             ret = Runner::Run(file_name,IO_Input,IO_Output,mode,cpu_limit,mem_limit);
             if(ret < 0)
             {

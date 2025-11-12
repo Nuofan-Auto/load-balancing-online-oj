@@ -32,7 +32,7 @@ namespace ns_model
 
         std::string mode;//标明题目类型:IO或Interface
         std::string IO_Input_File;//测试IO型题目的输入重定向文件路径
-        std::string IO_Output_File;//IO型题目的输出比对
+        std::string IO_Output_File;//IO型题目的输出重定向文件
     };
     
     const std::string webroot = "./wwwroot/";//web根目录

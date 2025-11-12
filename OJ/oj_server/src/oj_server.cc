@@ -193,14 +193,13 @@ void HandleGetUserInfo(const Request &req, Response &resp)
 }
 
 // 通过前端返回的用户id来确定是哪个用户:其实使用token也是可以的,因为token可以找到id
-// 在这个逻辑中,存在问题
 void HandleGetUserSubmissoion(const Request &req, Response &resp)
 {
     // 验证token
     std::string auth_header = req.get_header_value("Authorization");
     Json::Value resp_json;
 
-    if (auth_header.empty() || auth_header.find("Bearer ") != 0) // 这里感觉有点奇怪
+    if (auth_header.empty() || auth_header.find("Bearer ") != 0)
     {
         resp_json["status"] = -1;
         resp_json["msg"] = "未登录";
@@ -238,7 +237,6 @@ void HandleGetUserSubmissoion(const Request &req, Response &resp)
     }
     else
     {
-        LOG(LogLevel::DEBUG) << "用户不存在";
         resp_json["status"] = -1;
         resp_json["msg"] = "用户不存在";
     }
@@ -251,6 +249,7 @@ void HandleGetUserSubmissoion(const Request &req, Response &resp)
 void HandleGetRanking(const Request &req, Response &resp)
 {
     int limit = 100;
+    //limit是url参数
     if (req.has_param("limit"))
     {
         limit = atoi(req.get_param_value("limit").c_str()); // 客户端指定查多少:分页参数,一页显示多少
@@ -304,7 +303,6 @@ void HandleJudge(const Request &req, Response &resp)
     std::string token = auth_header.substr(7);
     if (!user_ctrl.ValidateToken(token))
     {
-
         resp_json["status"] = 100;
         resp_json["msg"] = "token无效,请重新登录";
         resp.set_content(resp_json.toStyledString(), "application/json;charset=utf-8");
@@ -365,7 +363,6 @@ void GetAllQuestions(const Request &req, Response &resp)
 
 int main(int argc, char *argv[])
 {
-    EnableConsoleLogStrategy();
     if (argc != 2)
     {
         Usage();
@@ -384,7 +381,7 @@ int main(int argc, char *argv[])
     // ========== 用户管理相关路由 ==========
     svr.Post("/register", HandleRegister); // 用户注册
     svr.Post("/login", HandleLogin);       // 用户登录
-    svr.Delete("/logout", HandleLogout);   // 用户登出:使用
+    svr.Delete("/logout", HandleLogout);   // 用户登出
 
     svr.Get(R"(/user/(\d+))", HandleGetUserInfo);               // 获取用户信息
     svr.Get(R"(/submissions/(\d+))", HandleGetUserSubmissoion); // 获取用户信息
